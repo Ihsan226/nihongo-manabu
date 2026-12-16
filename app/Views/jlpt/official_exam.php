@@ -10,7 +10,7 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ujian Resmi JLPT <?= esc($level) ?> (Proctored) — Nihongo Manabu</title>
+    <title>Simulasi Standar Resmi JLPT <?= esc($level) ?> (Proctored Mock Exam) — Nihongo Manabu</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
     <style>
         body.proctored-exam { background: #FAF8F5; color: #0F172A; user-select: none; -webkit-user-select: none; }
@@ -50,8 +50,8 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
     <section class="proctor-portal-card" aria-label="Verifikasi Perangkat dan Pengawasan Ujian">
         <header class="proctor-portal-header">
             <div>
-                <p class="proctor-portal-kicker">JLPT OFFICIAL MOCK ASSESSMENT · LEVEL <?= esc($level) ?></p>
-                <h1 class="proctor-portal-title">Verifikasi Perangkat &amp; Pengawasan Ujian</h1>
+                <p class="proctor-portal-kicker">NIHONGO MANABU MOCK ASSESSMENT · LEVEL <?= esc($level) ?></p>
+                <h1 class="proctor-portal-title">Verifikasi Perangkat &amp; Simulasi Standar Resmi JLPT</h1>
             </div>
             <div class="proctor-reg-badge">REG: <?= esc($regNumber) ?></div>
         </header>
@@ -159,7 +159,7 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
 <div id="examArena" style="display:none;">
     <header class="exam-topbar">
         <div>
-            <strong style="font-size:1.05rem;">JLPT <?= esc($level) ?> Resmi</strong>
+            <strong style="font-size:1.05rem;">Simulasi Standar Resmi JLPT <?= esc($level) ?></strong>
             <span style="font-size:0.82rem; opacity:0.8; margin-left:8px;"><?= esc($regNumber) ?></span>
         </div>
         <div class="exam-session-pills">

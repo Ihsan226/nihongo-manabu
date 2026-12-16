@@ -106,7 +106,7 @@ class JlptController extends BaseController
         $packet  = $fetcher->buildOfficialExamPacket($lvl);
         $allQuestions = array_merge($packet['sesi_1'], $packet['sesi_2'], $packet['sesi_3']);
 
-        $regNumber = 'JLPT-' . $lvl . '-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 4));
+        $regNumber = 'SIM-JLPT-' . $lvl . '-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 4));
         session()->set("official_exam_{$lvl}", [
             'reg_number' => $regNumber,
             'questions'  => $allQuestions,
@@ -140,7 +140,7 @@ class JlptController extends BaseController
             $questions   = is_array($examSession['questions'] ?? null) && $examSession['questions'] !== []
                 ? $examSession['questions']
                 : $model->getExamQuestions($lvl, 'all');
-            $regNumber   = (string) ($examSession['reg_number'] ?? ('JLPT-' . $lvl . '-' . date('Ymd') . '-RESMI'));
+            $regNumber   = (string) ($examSession['reg_number'] ?? ('SIM-JLPT-' . $lvl . '-' . date('Ymd') . '-MOCK'));
 
             $fetcher = new \App\Libraries\JlptQuestionFetcher();
             $eval    = $fetcher->evaluateScaledScore($questions, $answers, $rules);
@@ -295,7 +295,7 @@ class JlptController extends BaseController
         $durasi = max(1, (int) ($this->request->getPost('durasi_detik') ?? 1));
 
         $examSession = session()->get("official_exam_{$lvl}");
-        $regNumber   = (string) ($examSession['reg_number'] ?? ('JLPT-' . $lvl . '-' . date('Ymd') . '-DQ'));
+        $regNumber   = (string) ($examSession['reg_number'] ?? ('SIM-JLPT-' . $lvl . '-' . date('Ymd') . '-DQ'));
 
         $model = new JlptModel();
         $model->saveExamResult([

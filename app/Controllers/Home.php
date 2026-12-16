@@ -58,6 +58,8 @@ class Home extends BaseController
             ];
         }
 
+        $sswSummary = (new \App\Models\SswModel())->getReadinessSummary($userId);
+
         return view('welcome_message', [
             'counts' => [
                 'hiragana' => $db->table('hiragana')->countAllResults(),
@@ -71,6 +73,7 @@ class Home extends BaseController
             'jlptReadiness' => $jlptReadiness,
             'dailyQuests'   => $dailyQuests,
             'currentUser'   => $user,
+            'sswSummary'    => $sswSummary,
         ]);
     }
 

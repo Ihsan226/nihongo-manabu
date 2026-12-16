@@ -171,12 +171,15 @@ class JlptModel extends Model
         }
 
         foreach ($rows as &$r) {
-            $r['pilihan_list'] = json_decode((string) ($r['pilihan'] ?? '[]'), true) ?: [];
+            $opts = json_decode((string) ($r['pilihan'] ?? '[]'), true) ?: [];
+            shuffle($opts);
+            $r['pilihan_list'] = $opts;
             $r['dokkai_teks'] = $r['dokkai_id'] && isset($dokkaiMap[$r['dokkai_id']])
                 ? $dokkaiMap[$r['dokkai_id']]['teks_jepang']
                 : null;
         }
         unset($r);
+        shuffle($rows);
 
         return $rows;
     }

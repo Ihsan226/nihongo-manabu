@@ -11,6 +11,7 @@ $pageTitles = [
     'kosakata'  => 'Kosakata',
     'partikel'  => 'Partikel',
     'jlpt'      => 'JLPT Hub',
+    'ssw'       => 'SSW Tokutei Ginou',
     'kaiwa'     => 'Simulasi Kaiwa',
     'analyzer'  => 'Pemecah Kalimat',
     'rirekisho' => 'Rirekisho CV',
@@ -67,6 +68,7 @@ try {
             <a class="<?= $active === 'kosakata' ? 'active' : '' ?>" href="<?= site_url('kosakata') ?>">Kosakata</a>
             <a class="<?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>">Partikel</a>
             <a class="<?= $active === 'jlpt' ? 'active' : '' ?>" href="<?= site_url('jlpt') ?>">JLPT</a>
+            <a class="<?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>">SSW</a>
             <a class="<?= $active === 'kaiwa' ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>">Kaiwa</a>
             <a class="<?= $active === 'analyzer' ? 'active' : '' ?>" href="<?= site_url('analyzer') ?>">Analyzer</a>
             <a class="<?= $active === 'rirekisho' ? 'active' : '' ?>" href="<?= site_url('rirekisho') ?>">Rirekisho</a>
@@ -119,6 +121,10 @@ try {
             <a class="sheet-tile <?= $active === 'katakana' ? 'active' : '' ?>" href="<?= site_url('katakana') ?>"><span>ア</span><small>Katakana</small></a>
             <a class="sheet-tile <?= $active === 'kanji' ? 'active' : '' ?>" href="<?= site_url('kanji') ?>"><span>日</span><small>Kanji</small></a>
             <a class="sheet-tile <?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>"><span>は</span><small>Partikel</small></a>
+            <a class="sheet-tile <?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>">
+                <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+                <small>SSW</small>
+            </a>
             <a class="sheet-tile <?= $active === 'kaiwa' ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>"><span>話</span><small>Kaiwa</small></a>
             <a class="sheet-tile <?= $active === 'analyzer' ? 'active' : '' ?>" href="<?= site_url('analyzer') ?>"><span>析</span><small>Analyzer</small></a>
             <a class="sheet-tile <?= $active === 'rirekisho' ? 'active' : '' ?>" href="<?= site_url('rirekisho') ?>"><span>履</span><small>Rirekisho</small></a>

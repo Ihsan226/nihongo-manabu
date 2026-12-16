@@ -40,7 +40,7 @@
                 <span class="romaji-pill">Ambang Lulus: <?= esc($rules['pass_total']) ?> / 180</span>
             </div>
         </div>
-        <a class="button primary" href="<?= site_url('jlpt/' . $level . '/ujian') ?>">Mulai Ujian Resmi <?= esc($level) ?></a>
+        <a class="button primary" href="<?= site_url('jlpt/' . $level . '/ujian') ?>">Mulai Simulasi Standar Resmi <?= esc($level) ?></a>
     </section>
 
     <section class="jlpt-module-grid" aria-label="7 Modul Persiapan JLPT <?= esc($level) ?>">
@@ -105,8 +105,8 @@
                 <span class="romaji-pill">Proctored · <?= esc($rules['total_minutes']) ?> mnt</span>
             </div>
             <div>
-                <h3>6. Ujian Resmi JLPT (Proctored)</h3>
-                <p>3 Sesi bertahap (Moji-Goi, Bunpou-Dokkai, Choukai), wajib Kamera + GPS + Fullscreen, Scaled Score 0–180.</p>
+                <h3>6. Simulasi Standar Resmi (Proctored Mock Exam)</h3>
+                <p>Simulasi berformat resmi 3 sesi bertahap dengan Kamera + GPS + Fullscreen dan Scaled Score 0–180.</p>
             </div>
         </a>
 

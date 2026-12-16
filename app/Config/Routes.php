@@ -29,6 +29,18 @@ $routes->get('jlpt/(:segment)/ujian', 'JlptController::ujian/$1');
 $routes->post('jlpt/(:segment)/submit', 'JlptController::submitUjian/$1');
 $routes->post('jlpt/(:segment)/disqualify', 'JlptController::disqualifyUjian/$1');
 
+// Modul Ujian & Persiapan SSW (Tokutei Ginou)
+$routes->get('ssw', 'SswController::index');
+$routes->get('ssw/bank-salah', 'SswController::bankSalah');
+$routes->post('ssw/bank-salah/resolve', 'SswController::resolveWrong');
+$routes->get('ssw/evaluasi/(:num)', 'SswController::evaluasi/$1');
+$routes->get('ssw/(:segment)/glosarium', 'SswController::glosarium/$1');
+$routes->get('ssw/(:segment)/drill/(:segment)', 'SswController::drill/$1/$2');
+$routes->get('ssw/(:segment)/simulasi', 'SswController::simulasi/$1');
+$routes->get('ssw/(:segment)/ujian', 'SswController::ujian/$1');
+$routes->post('ssw/(:segment)/submit', 'SswController::submit/$1');
+$routes->post('ssw/(:segment)/disqualify', 'SswController::disqualify/$1');
+
 // SRS & Daily Streak API
 $routes->post('api/srs/review', 'SrsController::review');
 $routes->get('api/srs/due', 'SrsController::due');

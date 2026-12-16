@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cream_bg">#FAF8F5</color>
+    <color name="navy_ink">#102039</color>
+    <color name="red_accent">#C84337</color>
+    <color name="white">#FFFFFF</color>
+    <color name="muted_text">#66758A</color>
+    <color name="line_border">#DDE3E8</color>
+</resources>

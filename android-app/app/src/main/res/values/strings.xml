@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nihongo Manabu</string>
+    <string name="error_title">Tidak dapat terhubung ke server Nihongo Manabu</string>
+    <string name="error_guide">Pastikan HP dan Laptop berada di jaringan Wi-Fi / Hotspot yang sama, lalu jalankan perintah ini di folder proyek laptop:\n\nphp spark serve --host 0.0.0.0 --port 8081</string>
+    <string name="server_url_hint">http://192.168.100.5:8081</string>
+    <string name="btn_save_retry">Simpan &amp; Coba Lagi</string>
+    <string name="menu_server_ip">Atur IP Server</string>
+    <string name="menu_reload">Muat Ulang</string>
+</resources>

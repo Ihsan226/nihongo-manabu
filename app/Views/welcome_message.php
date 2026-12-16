@@ -182,6 +182,19 @@
                 <p class="eyebrow">Lanjutkan belajar</p>
                 <h2 id="next-title">Materi huruf dasar</h2>
             </div>
+            <a class="lesson-card" href="<?= site_url('ssw') ?>">
+                <span class="lesson-glyph">技</span>
+                <span>
+                    <strong>Ujian &amp; Persiapan SSW (Tokutei Ginou)</strong>
+                    <small>
+                        JFT-Basic (250) + 5 Sektor Keterampilan ·
+                        <?= (int) ($sswSummary['total_attempts'] ?? 0) > 0
+                            ? esc($sswSummary['passed_count']) . ' lulus dari ' . esc($sswSummary['total_attempts']) . ' ujian'
+                            : 'Belum ada riwayat ujian SSW' ?>
+                    </small>
+                </span>
+                <span class="lesson-arrow" aria-hidden="true">→</span>
+            </a>
             <a class="lesson-card" href="<?= site_url('hiragana') ?>">
                 <span class="lesson-glyph">あ</span>
                 <span>

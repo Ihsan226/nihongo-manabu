@@ -55,10 +55,21 @@ class JlptQuestionFetcher
         // 3. Sesi 3: Choukai (10 soal)
         $choukaiQuestions = $this->buildChoukaiQuestions($level, 10);
 
+        $randomize = static function (array $list): array {
+            foreach ($list as &$item) {
+                if (!empty($item['pilihan_list']) && is_array($item['pilihan_list'])) {
+                    shuffle($item['pilihan_list']);
+                }
+            }
+            unset($item);
+            shuffle($list);
+            return $list;
+        };
+
         return [
-            'sesi_1' => $mojiQuestions,
-            'sesi_2' => $sesi2Questions,
-            'sesi_3' => $choukaiQuestions,
+            'sesi_1' => $randomize($mojiQuestions),
+            'sesi_2' => $randomize($sesi2Questions),
+            'sesi_3' => $randomize($choukaiQuestions),
         ];
     }
 

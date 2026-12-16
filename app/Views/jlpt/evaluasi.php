@@ -3,7 +3,7 @@ $isResmi = ($result['mode'] ?? '') === 'resmi';
 $isDisqualified = str_contains((string) ($result['status'] ?? ''), 'DISKUALIFIKASI');
 $proctorLog = json_decode((string) ($result['proctoring_log'] ?? '{}'), true) ?: [];
 $kijunten = (int) ($rules['kijunten'] ?? 19);
-$regNo = (string) ($result['registration_number'] ?? ('JLPT-' . $result['level'] . '-' . date('Ymd', strtotime((string) ($result['created_at'] ?? 'now'))) . '-' . str_pad((string) $result['id'], 4, '0', STR_PAD_LEFT)));
+$regNo = (string) ($result['registration_number'] ?? ('SIM-JLPT-' . $result['level'] . '-' . date('Ymd', strtotime((string) ($result['created_at'] ?? 'now'))) . '-' . str_pad((string) $result['id'], 4, '0', STR_PAD_LEFT)));
 $verifyCode = strtoupper(substr(hash('sha256', $regNo . '|' . ($result['created_at'] ?? '') . '|' . $result['skor_total']), 0, 12));
 $proctorVerifiedText = $isDisqualified
     ? 'Disqualified (' . ($proctorLog['reason'] ?? 'Pelanggaran') . ')'
@@ -37,14 +37,14 @@ $proctorVerifiedText = $isDisqualified
 
                 <header class="jlpt-cert-header">
                     <div class="jlpt-cert-meta-row">
-                        <span class="jlpt-cert-issuer">NIHONGO MANABU · OFFICIAL JLPT MOCK EXAMINATION BOARD</span>
+                        <span class="jlpt-cert-issuer">NIHONGO MANABU · INTERNAL MOCK EXAM SCORE REPORT</span>
                         <span class="jlpt-cert-no">
                             No. <strong><?= esc($regNo) ?></strong><br>
-                            Tanggal Ujian: <strong><?= esc(date('d M Y', strtotime((string) ($result['created_at'] ?? 'now')))) ?></strong>
+                            Tanggal Simulasi: <strong><?= esc(date('d M Y', strtotime((string) ($result['created_at'] ?? 'now')))) ?></strong>
                         </span>
                     </div>
-                    <h1 class="jlpt-cert-title-jp">日本語能力試験 認定結果及び成績に関する証明書</h1>
-                    <p class="jlpt-cert-title-en">CERTIFICATE OF RESULT AND SCORES (OFFICIAL MOCK EXAM)</p>
+                    <h1 class="jlpt-cert-title-jp">日本語能力試験 模擬試験成績記録書</h1>
+                    <p class="jlpt-cert-title-en">MOCK TEST SCORE REPORT — SIMULASI STANDAR RESMI JLPT (<?= esc($result['level']) ?>)</p>
                 </header>
 
                 <table class="jlpt-cert-table jlpt-cert-identity">
@@ -134,17 +134,17 @@ $proctorVerifiedText = $isDisqualified
                 <footer class="jlpt-cert-footer">
                     <div class="jlpt-cert-auth-text">
                         <p>
-                            Dengan ini menyatakan bahwa peserta tersebut di atas telah mengikuti Simulasi Ujian Resmi JLPT Level <?= esc($result['level']) ?> di bawah pengawasan sistem proctoring Nihongo Manabu dengan hasil sebagaimana tercantum di atas.
+                            Dokumen ini adalah hasil <strong>Simulasi Standar Resmi (Mock Test Score Report)</strong> JLPT Level <?= esc($result['level']) ?> yang diterbitkan secara internal oleh <strong>Nihongo Manabu</strong> sebagai tolok ukur kesiapan belajar, dan <strong>bukan sertifikat resmi</strong> dari Japan Foundation maupun JEES.
                         </p>
-                        <div class="jlpt-cert-verify-code">Kode Verifikasi Dokumen: <code><?= esc($verifyCode) ?></code></div>
+                        <div class="jlpt-cert-verify-code">Kode Verifikasi Simulasi: <code><?= esc($verifyCode) ?></code></div>
                     </div>
                     <div class="jlpt-cert-sign-area">
-                        <div class="jlpt-cert-hanko" aria-label="Stempel Resmi">
-                            <span>日本語能力<br>模擬試験<br>認定之印</span>
+                        <div class="jlpt-cert-hanko" aria-label="Stempel Simulasi">
+                            <span>日本語学習<br>模擬試験<br>記録之印</span>
                         </div>
                         <div class="jlpt-cert-signature">
                             <span class="sig-script">Nihongo Manabu</span>
-                            <small>Direktur Pengujian · Nihongo Manabu</small>
+                            <small>Koordinator Simulasi · Nihongo Manabu</small>
                         </div>
                     </div>
                 </footer>
