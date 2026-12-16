@@ -152,6 +152,19 @@ try {
     closeBtn?.addEventListener('click', closeSheet);
     backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) closeSheet(); });
 
+    // Live study timer di latar belakang (mencatat menit belajar setiap 60 detik)
+    if (!window.__nihongoStudyTimerStarted) {
+        window.__nihongoStudyTimerStarted = true;
+        setInterval(() => {
+            if (document.hidden) return;
+            fetch(<?= json_encode(site_url('api/user/activity')) ?>, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ minutes: 1, reviews: 0 }),
+            }).catch(() => {});
+        }, 60000);
+    }
+
     // Pembersih otomatis sisa Service Worker & cache lama
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));

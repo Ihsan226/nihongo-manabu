@@ -152,10 +152,7 @@ class GamificationModel extends Model
 
         $passedJlpt = $this->db->table('jlpt_hasil_ujian')
             ->where('lulus', 1)
-            ->groupStart()
-                ->where('user_id', $userId)
-                ->orWhere('user_id', null)
-            ->groupEnd()
+            ->where('user_id', $userId)
             ->countAllResults();
         if ($passedJlpt > 0) {
             $this->unlockBadge($userId, 'penakluk_jlpt');

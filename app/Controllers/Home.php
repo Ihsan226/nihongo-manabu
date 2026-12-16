@@ -32,6 +32,7 @@ class Home extends BaseController
 
         $examRows = $db->table('jlpt_hasil_ujian')
             ->select('level, AVG(skor_total) AS avg_score')
+            ->where('user_id', $userId)
             ->groupBy('level')
             ->get()
             ->getResultArray();
@@ -89,15 +90,17 @@ class Home extends BaseController
         $letters = $model->orderBy('urutan', 'ASC')->findAll();
 
         $groups = [
-            'dasar'   => [],
-            'dakuten' => [],
-            'yoon'    => [],
+            'dasar'    => [],
+            'dakuten'  => [],
+            'yoon'     => [],
+            'ekstensi' => [],
         ];
         $counts = [
-            'all'     => count($letters),
-            'dasar'   => 0,
-            'dakuten' => 0,
-            'yoon'    => 0,
+            'all'      => count($letters),
+            'dasar'    => 0,
+            'dakuten'  => 0,
+            'yoon'     => 0,
+            'ekstensi' => 0,
         ];
 
         foreach ($letters as $letter) {

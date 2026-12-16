@@ -91,22 +91,22 @@
         <a class="jlpt-module-card" href="<?= site_url('jlpt/' . $level . '/simulasi?menit=15') ?>">
             <div class="jlpt-module-top">
                 <span class="jlpt-module-icon">練</span>
-                <span class="badge-category"><?= esc($stats['soal']) ?> soal</span>
+                <span class="badge-category"><?= esc($stats['soal']) ?> soal · Santai</span>
             </div>
             <div>
-                <h3>5. Simulasi Ujian (Fleksibel)</h3>
-                <p>Latihan campuran Moji-Goi, Bunpou-Dokkai, dan Choukai dengan timer 15 menit.</p>
+                <h3>5. Simulasi Ujian (Latihan Santai)</h3>
+                <p>Latihan campuran 15 soal tanpa kamera/GPS, boleh jeda, cocok untuk pemanasan.</p>
             </div>
         </a>
 
         <a class="jlpt-module-card official" href="<?= site_url('jlpt/' . $level . '/ujian') ?>">
             <div class="jlpt-module-top">
                 <span class="jlpt-module-icon">試</span>
-                <span class="romaji-pill"><?= esc($rules['total_minutes']) ?> menit</span>
+                <span class="romaji-pill">Proctored · <?= esc($rules['total_minutes']) ?> mnt</span>
             </div>
             <div>
-                <h3>6. Ujian Resmi (Full Mock Test)</h3>
-                <p>Simulasi ujian penuh <?= esc($level) ?> dengan countdown real-time, tanda ragu-ragu, dan skor 0–180.</p>
+                <h3>6. Ujian Resmi JLPT (Proctored)</h3>
+                <p>3 Sesi bertahap (Moji-Goi, Bunpou-Dokkai, Choukai), wajib Kamera + GPS + Fullscreen, Scaled Score 0–180.</p>
             </div>
         </a>
 
@@ -122,9 +122,11 @@
         </a>
     </section>
 
-    <?php if ($recent !== []): ?>
-        <section class="jlpt-item-card">
-            <h2 style="margin-top:0;">Riwayat Simulasi &amp; Ujian Terakhir</h2>
+    <section class="jlpt-item-card">
+        <h2 style="margin-top:0;">Riwayat Simulasi &amp; Ujian Terakhir</h2>
+        <?php if ($recent === []): ?>
+            <p style="color:var(--muted); margin:6px 0 0;">Belum ada riwayat simulasi ujian. Mulai Simulasi atau Ujian Resmi di atas untuk melihat evaluasi skor Anda.</p>
+        <?php else: ?>
             <div class="vocab-list">
                 <?php foreach ($recent as $r): ?>
                     <div class="vocab-row" style="min-height:64px;">
@@ -134,14 +136,18 @@
                         </div>
                         <div>
                             <span class="romaji"><?= esc($r['skor_total']) ?> / 180</span>
-                            <span><?= $r['lulus'] ? '✅ LULUS' : '❌ BELUM LULUS' ?></span>
+                            <?php if (str_contains((string) ($r['status'] ?? ''), 'DISKUALIFIKASI')): ?>
+                                <span style="color:#C84337; font-weight:700;">⛔ DISKUALIFIKASI</span>
+                            <?php else: ?>
+                                <span><?= $r['lulus'] ? '✅ LULUS' : '❌ BELUM LULUS' ?></span>
+                            <?php endif; ?>
                         </div>
                         <a class="button secondary" href="<?= site_url('jlpt/evaluasi/' . $r['id']) ?>">Evaluasi</a>
                     </div>
                 <?php endforeach; ?>
             </div>
-        </section>
-    <?php endif; ?>
+        <?php endif; ?>
+    </section>
 </main>
 </body>
 </html>

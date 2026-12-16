@@ -21,44 +21,54 @@ class JlptModel extends Model
     {
         $rules = [
             'N5' => [
-                'sections'       => ['Moji-Goi (20 mnt)', 'Bunpou & Dokkai (40 mnt)', 'Choukai (30 mnt)'],
-                'total_minutes'  => 90,
-                'pass_total'     => 80,
-                'pass_moji_bunpou' => 38, // dari 120
-                'pass_choukai'   => 19,   // dari 60
-                'desc'           => 'Level pemula: kosakata & tata bahasa dasar kehidupan sehari-hari.',
+                'sections'         => ['Moji-Goi (20 mnt)', 'Bunpou & Dokkai (40 mnt)', 'Choukai (30 mnt)'],
+                'session_timers'   => ['sesi_1' => 20, 'sesi_2' => 40, 'sesi_3' => 30],
+                'total_minutes'    => 90,
+                'pass_total'       => 80,
+                'kijunten'         => 19,
+                'pass_moji_bunpou' => 38,
+                'pass_choukai'     => 19,
+                'desc'             => 'Level pemula: kosakata & tata bahasa dasar kehidupan sehari-hari.',
             ],
             'N4' => [
-                'sections'       => ['Moji-Goi (25 mnt)', 'Bunpou & Dokkai (55 mnt)', 'Choukai (35 mnt)'],
-                'total_minutes'  => 115,
-                'pass_total'     => 90,
+                'sections'         => ['Moji-Goi (25 mnt)', 'Bunpou & Dokkai (55 mnt)', 'Choukai (35 mnt)'],
+                'session_timers'   => ['sesi_1' => 25, 'sesi_2' => 55, 'sesi_3' => 35],
+                'total_minutes'    => 115,
+                'pass_total'       => 90,
+                'kijunten'         => 19,
                 'pass_moji_bunpou' => 38,
-                'pass_choukai'   => 19,
-                'desc'           => 'Level dasar-lanjutan: percakapan rutin, kerja dasar, dan bacaan sederhana.',
+                'pass_choukai'     => 19,
+                'desc'             => 'Level dasar-lanjutan: percakapan rutin, kerja dasar, dan bacaan sederhana.',
             ],
             'N3' => [
-                'sections'       => ['Moji-Goi (30 mnt)', 'Bunpou & Dokkai (70 mnt)', 'Choukai (40 mnt)'],
-                'total_minutes'  => 140,
-                'pass_total'     => 95,
+                'sections'         => ['Moji-Goi (30 mnt)', 'Bunpou & Dokkai (70 mnt)', 'Choukai (40 mnt)'],
+                'session_timers'   => ['sesi_1' => 30, 'sesi_2' => 70, 'sesi_3' => 40],
+                'total_minutes'    => 140,
+                'pass_total'       => 95,
+                'kijunten'         => 19,
                 'pass_moji_bunpou' => 38,
-                'pass_choukai'   => 19,
-                'desc'           => 'Level menengah: memahami artikel berita pendek & percakapan natural.',
+                'pass_choukai'     => 19,
+                'desc'             => 'Level menengah: memahami artikel berita pendek & percakapan natural.',
             ],
             'N2' => [
-                'sections'       => ['Moji-Goi, Bunpou & Dokkai (105 mnt)', 'Choukai (50 mnt)'],
-                'total_minutes'  => 155,
-                'pass_total'     => 90,
+                'sections'         => ['Moji-Goi (45 mnt)', 'Bunpou & Dokkai (60 mnt)', 'Choukai (50 mnt)'],
+                'session_timers'   => ['sesi_1' => 45, 'sesi_2' => 60, 'sesi_3' => 50],
+                'total_minutes'    => 155,
+                'pass_total'       => 90,
+                'kijunten'         => 19,
                 'pass_moji_bunpou' => 38,
-                'pass_choukai'   => 19,
-                'desc'           => 'Level bisnis/profesional: wacana formal dan diskusi kerja.',
+                'pass_choukai'     => 19,
+                'desc'             => 'Level bisnis/profesional: wacana formal dan diskusi kerja.',
             ],
             'N1' => [
-                'sections'       => ['Moji-Goi, Bunpou & Dokkai (110 mnt)', 'Choukai (55 mnt)'],
-                'total_minutes'  => 165,
-                'pass_total'     => 100,
+                'sections'         => ['Moji-Goi (45 mnt)', 'Bunpou & Dokkai (65 mnt)', 'Choukai (55 mnt)'],
+                'session_timers'   => ['sesi_1' => 45, 'sesi_2' => 65, 'sesi_3' => 55],
+                'total_minutes'    => 165,
+                'pass_total'       => 100,
+                'kijunten'         => 19,
                 'pass_moji_bunpou' => 38,
-                'pass_choukai'   => 19,
-                'desc'           => 'Level mahir: esai kritis, nuansa kompleks, dan kecepatan native.',
+                'pass_choukai'     => 19,
+                'desc'             => 'Level mahir: esai kritis, nuansa kompleks, dan kecepatan native.',
             ],
         ];
 
@@ -188,9 +198,10 @@ class JlptModel extends Model
         return $row;
     }
 
-    public function getRecentResults(int $limit = 6): array
+    public function getRecentResults(int $limit = 6, int $userId = 0): array
     {
         return $this->db->table('jlpt_hasil_ujian')
+            ->where('user_id', $userId)
             ->orderBy('id', 'DESC')
             ->limit($limit)
             ->get()
@@ -199,7 +210,9 @@ class JlptModel extends Model
 
     public function addMistake(array $data): void
     {
+        $userId = (int) ($data['user_id'] ?? 0);
         $exists = $this->db->table('jlpt_jawaban_salah')
+            ->where('user_id', $userId)
             ->where('level', $data['level'])
             ->where('pertanyaan', $data['pertanyaan'])
             ->where('sudah_dikuasai', 0)
@@ -209,12 +222,14 @@ class JlptModel extends Model
             return;
         }
 
+        $data['user_id'] = $userId;
         $this->db->table('jlpt_jawaban_salah')->insert($data);
     }
 
-    public function getMistakes(?string $level = null, bool $includeMastered = false): array
+    public function getMistakes(?string $level = null, bool $includeMastered = false, int $userId = 0): array
     {
-        $builder = $this->db->table('jlpt_jawaban_salah');
+        $builder = $this->db->table('jlpt_jawaban_salah')
+            ->where('user_id', $userId);
         if ($level !== null && in_array($level, self::LEVELS, true)) {
             $builder->where('level', $level);
         }
@@ -231,15 +246,19 @@ class JlptModel extends Model
         return $rows;
     }
 
-    public function resolveMistake(int $id): void
+    public function resolveMistake(int $id, int $userId = 0): void
     {
         $this->db->table('jlpt_jawaban_salah')
             ->where('id', $id)
+            ->where('user_id', $userId)
             ->update(['sudah_dikuasai' => 1]);
     }
 
-    public function getMistakeCount(): int
+    public function getMistakeCount(int $userId = 0): int
     {
-        return $this->db->table('jlpt_jawaban_salah')->where('sudah_dikuasai', 0)->countAllResults();
+        return $this->db->table('jlpt_jawaban_salah')
+            ->where('user_id', $userId)
+            ->where('sudah_dikuasai', 0)
+            ->countAllResults();
     }
 }

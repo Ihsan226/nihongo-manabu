@@ -785,3 +785,710 @@ body {
         box-shadow:0 8px 24px rgba(16,32,57,.12);
     }
 }
+
+/* === DASHBOARD INTERACTIVITY & TOAST === */
+.readiness-row-link {
+    text-decoration:none; color:inherit; padding:6px 8px; border-radius:10px;
+    transition:background .15s, transform .15s;
+}
+.readiness-row-link:hover { background:#fbfcfa; transform:translateX(2px); }
+.week-day { cursor:pointer; font-family:inherit; transition:transform .15s, border-color .15s; }
+.week-day:hover { border-color:var(--ink); transform:translateY(-1px); }
+.srs-banner, .jlpt-item-card, .stat-card { transition:transform .15s, box-shadow .15s; }
+.xp-toast {
+    position:fixed; bottom:90px; right:24px; z-index:120;
+    padding:12px 18px; border-radius:12px; background:var(--ink); color:var(--white);
+    font-weight:800; box-shadow:0 12px 30px rgba(16,32,57,.25);
+}
+.xp-toast[hidden] { display:none !important; }
+
+
+/* =========================================================
+   SERTIFIKAT RESMI JLPT (1 HALAMAN A4 PRESISI)
+   ========================================================= */
+.cert-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #e5dfd5;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+}
+
+.jlpt-cert-sheet {
+    background: #FCFBF7;
+    border: 4px double #9E2A2B;
+    padding: 10px;
+    max-width: 210mm;
+    margin: 0 auto 28px;
+    box-shadow: 0 12px 34px rgba(16, 32, 57, 0.1);
+    color: #102039;
+    position: relative;
+}
+
+.jlpt-cert-inner {
+    border: 1.5px solid #B08D57;
+    padding: 22px 26px;
+    position: relative;
+    overflow: hidden;
+    background: #FCFBF7;
+}
+
+.jlpt-cert-watermark {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5.5rem;
+    font-weight: 900;
+    color: #9E2A2B;
+    opacity: 0.04;
+    letter-spacing: 0.12em;
+    pointer-events: none;
+    transform: rotate(-18deg);
+    white-space: nowrap;
+}
+
+.jlpt-cert-header {
+    position: relative;
+    text-align: center;
+    border-bottom: 2px solid #9E2A2B;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+}
+
+.jlpt-cert-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    text-align: left;
+    font-size: 0.76rem;
+    color: #475569;
+    margin-bottom: 10px;
+}
+
+.jlpt-cert-issuer {
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #9E2A2B;
+}
+
+.jlpt-cert-no {
+    text-align: right;
+    line-height: 1.4;
+}
+
+.jlpt-cert-title-jp {
+    margin: 4px 0;
+    font-size: 1.38rem;
+    font-weight: 800;
+    color: #102039;
+    letter-spacing: 0.04em;
+}
+
+.jlpt-cert-title-en {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #B08D57;
+}
+
+.jlpt-cert-sec-heading {
+    font-size: 0.92rem;
+    font-weight: 800;
+    margin: 14px 0 8px;
+    color: #102039;
+    border-left: 4px solid #9E2A2B;
+    padding-left: 8px;
+}
+
+.jlpt-cert-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 14px;
+    font-size: 0.86rem;
+    position: relative;
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.jlpt-cert-table th,
+.jlpt-cert-table td {
+    border: 1px solid #cbd5e1;
+    padding: 8px 10px;
+    text-align: left;
+}
+
+.jlpt-cert-table th {
+    background: #f3efe6;
+    color: #102039;
+    font-weight: 700;
+}
+
+.jlpt-cert-identity .strong-cell {
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.jlpt-cert-identity .level-cell {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: #9E2A2B;
+    text-align: center;
+}
+
+.cert-stamp {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-weight: 800;
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+}
+
+.cert-stamp.pass {
+    border: 2px solid #9E2A2B;
+    color: #9E2A2B;
+    background: #fef2f2;
+}
+
+.cert-stamp.fail {
+    border: 2px solid #475569;
+    color: #334155;
+    background: #f1f5f9;
+}
+
+.jlpt-cert-scores .num-cell {
+    text-align: center;
+    font-weight: 700;
+}
+
+.jlpt-cert-scores tfoot th {
+    background: #102039;
+    color: #fff;
+    border-color: #102039;
+}
+
+.jlpt-cert-scores .total-num {
+    font-size: 1.05rem;
+    color: #fde68a;
+}
+
+.jlpt-cert-ref-box {
+    border: 1px solid #B08D57;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    position: relative;
+}
+
+.jlpt-cert-ref-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #102039;
+    margin-bottom: 8px;
+}
+
+.jlpt-cert-ref-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.jlpt-cert-ref-item {
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff;
+    font-size: 0.84rem;
+}
+
+.jlpt-cert-ref-item strong {
+    font-size: 1.05rem;
+    color: #9E2A2B;
+}
+
+.jlpt-cert-ref-legend {
+    font-size: 0.74rem;
+    color: #64748b;
+}
+
+.jlpt-cert-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 18px;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 14px;
+    position: relative;
+}
+
+.jlpt-cert-auth-text {
+    flex: 1;
+    font-size: 0.76rem;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.jlpt-cert-auth-text p {
+    margin: 0 0 6px;
+}
+
+.jlpt-cert-verify-code {
+    font-size: 0.75rem;
+    color: #102039;
+    font-weight: 700;
+}
+
+.jlpt-cert-sign-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.jlpt-cert-hanko {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 3px solid #B91C1C;
+    color: #B91C1C;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.65rem;
+    font-weight: 900;
+    line-height: 1.2;
+    transform: rotate(-7deg);
+    background: rgba(185, 28, 28, 0.04);
+    flex-shrink: 0;
+}
+
+.jlpt-cert-signature {
+    text-align: center;
+    min-width: 145px;
+}
+
+.jlpt-cert-signature .sig-script {
+    display: block;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #102039;
+    border-bottom: 1px solid #102039;
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+}
+
+.jlpt-cert-signature small {
+    font-size: 0.72rem;
+    color: #475569;
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 10mm;
+    }
+    html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .navbar,
+    .mobile-topbar,
+    .mobile-bottom-nav,
+    .mobile-drawer,
+    .no-print {
+        display: none !important;
+    }
+    main.shell,
+    main.module-page {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    #officialJlptCertificate {
+        width: 100% !important;
+        max-width: 190mm !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .jlpt-cert-inner {
+        padding: 18px 22px !important;
+    }
+}
+
+
+/* =========================================================
+   ENTERPRISE ASSESSMENT PORTAL GATE (PRA-UJIAN RESMI)
+   ========================================================= */
+.proctor-portal-wrap {
+    max-width: 1060px;
+    margin: 36px auto;
+    padding: 0 20px;
+}
+
+.proctor-portal-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 28px 32px;
+}
+
+.proctor-portal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #E2E8F0;
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+}
+
+.proctor-portal-kicker {
+    margin: 0 0 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #64748B;
+}
+
+.proctor-portal-title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.25;
+}
+
+.proctor-reg-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    color: #0F172A;
+    padding: 7px 12px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.proctor-split-grid {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    gap: 28px;
+    align-items: start;
+}
+
+.proctor-video-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #0F172A;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+
+.proctor-video-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scaleX(-1);
+}
+
+.proctor-live-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #F8FAFC;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.proctor-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94A3B8;
+}
+
+.proctor-live-pill.live .proctor-live-dot {
+    background: #22C55E;
+    animation: livePulse 1.6s infinite;
+}
+
+@keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(1.2); }
+}
+
+.proctor-spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.proctor-spec-table th,
+.proctor-spec-table td {
+    padding: 9px 0;
+    border-bottom: 1px solid #F1F5F9;
+    text-align: left;
+    vertical-align: top;
+}
+
+.proctor-spec-table tr:first-child th,
+.proctor-spec-table tr:first-child td {
+    border-top: 1px solid #E2E8F0;
+}
+
+.proctor-spec-table th {
+    color: #64748B;
+    font-weight: 500;
+    width: 42%;
+}
+
+.proctor-spec-table td {
+    color: #0F172A;
+    text-align: right;
+}
+
+.proctor-spec-table td.mono-coord {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+}
+
+.proctor-checklist {
+    border-top: 1px solid #F1F5F9;
+}
+
+.proctor-check-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 0;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.proctor-check-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.proctor-check-info {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.proctor-check-info strong {
+    display: block;
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin-bottom: 2px;
+}
+
+.proctor-check-info small {
+    display: block;
+    font-size: 0.82rem;
+    color: #64748B;
+    line-height: 1.4;
+}
+
+.proctor-check-action {
+    flex-shrink: 0;
+}
+
+.proctor-outline-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.proctor-outline-btn:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+}
+
+.proctor-verified-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    color: #15803D;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.proctor-verified-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16A34A;
+}
+
+.proctor-rules-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 14px 16px;
+    background: #FFFBEB;
+    border-left: 3px solid #D97706;
+    border-radius: 0 8px 8px 0;
+    color: #78350F;
+    text-align: left;
+}
+
+.proctor-callout-icon {
+    flex-shrink: 0;
+    color: #B45309;
+    margin-top: 2px;
+}
+
+.proctor-rules-callout strong {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.proctor-rules-callout p {
+    margin: 0;
+    font-size: 0.81rem;
+    line-height: 1.55;
+}
+
+.proctor-portal-footer {
+    border-top: 1px solid #E2E8F0;
+    padding-top: 20px;
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.proctor-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #475569;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.proctor-back-link:hover {
+    color: #0F172A;
+    text-decoration: underline;
+}
+
+.proctor-start-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    border: none;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s;
+}
+
+.proctor-start-btn:hover:not(:disabled) {
+    background: #1E293B;
+}
+
+.proctor-start-btn:disabled {
+    background: #CBD5E1;
+    color: #64748B;
+    cursor: not-allowed;
+}
+
+@media (max-width: 860px) {
+    .proctor-portal-wrap {
+        margin: 16px auto;
+        padding: 0 12px;
+    }
+    .proctor-portal-card {
+        padding: 20px 16px;
+    }
+    .proctor-split-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    .proctor-check-row {
+        flex-wrap: wrap;
+    }
+    .proctor-portal-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+    .proctor-start-btn {
+        justify-content: center;
+        width: 100%;
+    }
+    .proctor-back-link {
+        justify-content: center;
+        padding: 8px 0;
+    }
+}

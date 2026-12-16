@@ -65,10 +65,14 @@ class UserStreakModel extends Model
         $weekDays = [];
         for ($i = 0; $i < 7; $i++) {
             $d = date('Y-m-d', strtotime("+{$i} days", $mondayTs));
-            $active = isset($byDate[$d]) && ((int) $byDate[$d]['minutes_spent'] > 0 || (int) $byDate[$d]['reviews_done'] > 0);
+            $mins = (int) ($byDate[$d]['minutes_spent'] ?? 0);
+            $revs = (int) ($byDate[$d]['reviews_done'] ?? 0);
+            $active = $mins > 0 || $revs > 0;
             $weekDays[] = [
                 'label'    => $dayNames[$i],
                 'date'     => $d,
+                'minutes'  => $mins,
+                'reviews'  => $revs,
                 'active'   => $active,
                 'is_today' => $d === $today,
             ];

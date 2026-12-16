@@ -27,6 +27,7 @@ $routes->get('jlpt/(:segment)/choukai', 'JlptController::choukai/$1');
 $routes->get('jlpt/(:segment)/simulasi', 'JlptController::simulasi/$1');
 $routes->get('jlpt/(:segment)/ujian', 'JlptController::ujian/$1');
 $routes->post('jlpt/(:segment)/submit', 'JlptController::submitUjian/$1');
+$routes->post('jlpt/(:segment)/disqualify', 'JlptController::disqualifyUjian/$1');
 
 // SRS & Daily Streak API
 $routes->post('api/srs/review', 'SrsController::review');

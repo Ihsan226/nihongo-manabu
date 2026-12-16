@@ -10,6 +10,11 @@
     <?= view('partials/navbar', ['active' => 'home', 'glyph' => 'あ']) ?>
 
     <main class="home-container dashboard">
+        <?php if ($proctorAlert = session()->getFlashdata('proctor_alert')): ?>
+            <div style="background:#fef2f2; border:1px solid #C84337; color:#991b1b; padding:14px 18px; border-radius:12px; margin-bottom:18px; font-weight:600;">
+                ⛔ <?= esc($proctorAlert) ?>
+            </div>
+        <?php endif; ?>
         <?php
         $totalDue = (int) ($dueCounts['total'] ?? 0);
         $todayMinutes = (int) ($streak['today_minutes'] ?? 0);
@@ -45,12 +50,21 @@
                 </div>
                 <div class="week-dots" aria-label="Aktivitas minggu ini">
                     <?php foreach (($streak['week_days'] ?? []) as $day): ?>
-                        <div class="week-day <?= $day['active'] ? 'active' : '' ?> <?= $day['is_today'] ? 'today' : '' ?>">
+                        <button type="button"
+                                class="week-day <?= $day['active'] ? 'active' : '' ?> <?= $day['is_today'] ? 'today' : '' ?>"
+                                data-date="<?= esc($day['date']) ?>"
+                                data-label="<?= esc($day['label']) ?>"
+                                data-mins="<?= esc($day['minutes'] ?? 0) ?>"
+                                data-revs="<?= esc($day['reviews'] ?? 0) ?>"
+                                title="<?= esc($day['label']) ?> (<?= esc($day['date']) ?>): <?= esc($day['minutes'] ?? 0) ?> mnt, <?= esc($day['reviews'] ?? 0) ?> ulasan">
                             <span><?= esc($day['label']) ?></span>
                             <i><?= $day['active'] ? '✓' : '·' ?></i>
-                        </div>
+                        </button>
                     <?php endforeach; ?>
                 </div>
+                <small id="streakDayDetail" style="display:block; margin-top:8px; color:var(--muted); font-weight:700;">
+                    Ketuk salah satu hari untuk melihat detail menit &amp; ulasan.
+                </small>
                 <div style="margin-top:14px;">
                     <div class="vocab-head" style="justify-content:space-between; font-size:.84rem;">
                         <strong>Target Harian (10–15 Menit)</strong>
@@ -70,14 +84,14 @@
                 </div>
                 <div class="readiness-list">
                     <?php foreach (($jlptReadiness ?? []) as $lvl => $r): ?>
-                        <div class="readiness-row">
+                        <a class="readiness-row readiness-row-link" href="<?= site_url('jlpt?level=' . $lvl) ?>">
                             <span class="readiness-lvl"><?= esc($lvl) ?></span>
-                            <div class="progress-track"><div class="progress-fill" style="width:<?= esc($r['percent']) ?>%;"></div></div>
+                            <div class="progress-track"><div class="progress-fill" data-target-width="<?= esc($r['percent']) ?>" style="width:0%;"></div></div>
                             <span class="readiness-pct">
                                 <?= esc($r['percent']) ?>%
                                 <?= $r['exam_avg'] !== null ? '· Avg ' . esc($r['exam_avg']) . '/180' : '' ?>
                             </span>
-                        </div>
+                        </a>
                     <?php endforeach; ?>
                 </div>
             </article>
@@ -87,7 +101,7 @@
             <div class="vocab-head" style="justify-content:space-between; margin-bottom:12px;">
                 <div>
                     <span class="eyebrow" style="margin:0;">Gamifikasi &amp; Misi Harian</span>
-                    <h2 style="margin:4px 0 0; font-size:1.35rem;">
+                    <h2 style="margin:4px 0 0; font-size:1.35rem;" id="userXpBadge">
                         <?php if (!empty($currentUser)): ?>
                             Level <?= esc($currentUser['level_user']) ?> · <?= esc($currentUser['total_xp']) ?> XP
                         <?php else: ?>
@@ -242,23 +256,57 @@
             </a>
         </section>
     </main>
+    <div class="xp-toast" id="xpToast" hidden></div>
+
     <script>
-        document.querySelectorAll('.claim-quest-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                fetch(<?= json_encode(site_url('api/quests/claim')) ?>, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ quest_id: Number(btn.dataset.questId || 0) }),
-                })
-                .then((r) => r.json())
-                .then((res) => {
-                    if (res && res.ok) {
-                        btn.outerHTML = '<span class="badge-category" style="background:#dcfce7; color:#166534;">✓ Sudah Diklaim</span>';
-                    }
-                })
-                .catch(() => {});
+        (function () {
+            // Animasi progress bar saat halaman dimuat
+            requestAnimationFrame(() => {
+                document.querySelectorAll('.progress-fill[data-target-width]').forEach((bar) => {
+                    bar.style.width = `${bar.dataset.targetWidth || 0}%`;
+                });
             });
-        });
+
+            // Interaksi tooltip detail 7 hari Daily Streak
+            const streakDetail = document.getElementById('streakDayDetail');
+            document.querySelectorAll('.week-day[data-date]').forEach((dayBtn) => {
+                dayBtn.addEventListener('click', () => {
+                    if (!streakDetail) return;
+                    streakDetail.textContent = `${dayBtn.dataset.label} (${dayBtn.dataset.date}): ${dayBtn.dataset.mins} menit belajar · ${dayBtn.dataset.revs} ulasan SRS`;
+                });
+            });
+
+            // Klaim misi harian via AJAX + update XP/Level & tampilkan toast
+            const xpBadge = document.getElementById('userXpBadge');
+            const toast = document.getElementById('xpToast');
+            const showToast = (msg) => {
+                if (!toast) return;
+                toast.textContent = msg;
+                toast.hidden = false;
+                setTimeout(() => { toast.hidden = true; }, 3200);
+            };
+
+            document.querySelectorAll('.claim-quest-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    fetch(<?= json_encode(site_url('api/quests/claim')) ?>, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ quest_id: Number(btn.dataset.questId || 0) }),
+                    })
+                    .then((r) => r.json())
+                    .then((res) => {
+                        if (res && res.ok) {
+                            btn.outerHTML = '<span class="badge-category" style="background:#dcfce7; color:#166534;">✓ Sudah Diklaim</span>';
+                            if (res.user && xpBadge) {
+                                xpBadge.textContent = `Level ${res.user.level_user} · ${res.user.total_xp} XP`;
+                            }
+                            showToast(`🎉 ${res.message || 'Bonus XP berhasil diklaim!'}`);
+                        }
+                    })
+                    .catch(() => {});
+                });
+            });
+        }());
     </script>
 </body>
 </html>

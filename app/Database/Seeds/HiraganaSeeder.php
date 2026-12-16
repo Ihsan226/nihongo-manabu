@@ -122,6 +122,14 @@ class HiraganaSeeder extends Seeder
             ['ぴゃ','pya','yoon','pya','a','ろっぴゃく','enam ratus','ぴ + や kecil digabung menjadi pya.',102],
             ['ぴゅ','pyu','yoon','pya','u','ぴゅう','tiupan angin','ぴ + ゆ kecil digabung menjadi pyu.',103],
             ['ぴょ','pyo','yoon','pya','o','はっぴょう','presentasi','ぴ + よ kecil digabung menjadi pyo.',104],
+
+            // === 4. EKSTENSI: SOKUON & CHOU-ON / VOKAL PANJANG (6) ===
+            ['っ','sokuon (konsonan rangkap)','ekstensi','sokuon','a','きって','prangko','つ kecil (sokuon) menggandakan konsonan huruf berikutnya (kitte, zasshi).',105],
+            ['ああ','aa (vokal panjang a)','ekstensi','chouon','a','おかあさん','ibu','Vokal a dipanjangkan dua ketukan.',106],
+            ['いい','ii (vokal panjang i)','ekstensi','chouon','i','おにいさん','kakak laki-laki','Vokal i dipanjangkan dua ketukan.',107],
+            ['うう','uu (vokal panjang u)','ekstensi','chouon','u','くうこう','bandara','Vokal u dipanjangkan dua ketukan.',108],
+            ['えい','ei (vokal panjang e)','ekstensi','chouon','e','せんせい','guru','え + い umumnya dibaca ee panjang (sensee).',109],
+            ['おう','ou (vokal panjang o)','ekstensi','chouon','o','ありがとう','terima kasih','お + う umumnya dibaca oo panjang (arigatoo).',110],
         ];
 
         $data = array_map(static fn(array $r): array => [

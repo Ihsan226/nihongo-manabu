@@ -7,11 +7,14 @@ $rowNames = [
     'ga' => 'G', 'za' => 'Z', 'da' => 'D', 'ba' => 'B', 'pa' => 'P',
     'kya' => 'KY', 'sha' => 'SH', 'cha' => 'CH', 'nya' => 'NY', 'hya' => 'HY',
     'mya' => 'MY', 'rya' => 'RY', 'gya' => 'GY', 'ja' => 'J', 'bya' => 'BY', 'pya' => 'PY',
+    'sokuon' => 'ッ', 'chouon' => 'ー', 'fa' => 'F', 'fyu' => 'FY', 'ti' => 'T/D', 'dyu' => 'DY',
+    'wi' => 'W', 'va' => 'V', 'she' => 'SH/J/CH', 'tsa' => 'TS', 'kwa' => 'KW', 'gwa' => 'EX', 'spesial' => 'SP',
 ];
 $sectionTitles = [
-    'dasar'   => 'Dasar / Gojuon (46)',
-    'dakuten' => 'Dakuten & Handakuten (25)',
-    'yoon'    => 'Kombinasi / Yoon (33)',
+    'dasar'    => 'Dasar / Gojuon (46)',
+    'dakuten'  => 'Dakuten & Handakuten (25)',
+    'yoon'     => 'Kombinasi / Yoon (33)',
+    'ekstensi' => $type === 'hiragana' ? 'Sokuon & Vokal Panjang (6)' : 'Tokushuon / Katakana Ekstensi (34)',
 ];
 ?>
 <!doctype html>
@@ -46,6 +49,7 @@ $sectionTitles = [
                 <button class="filter-button" type="button" data-kana-filter="dasar">Dasar / Seion (<?= esc($counts['dasar']) ?>)</button>
                 <button class="filter-button" type="button" data-kana-filter="dakuten">Dakuten &amp; Handakuten (<?= esc($counts['dakuten']) ?>)</button>
                 <button class="filter-button" type="button" data-kana-filter="yoon">Kombinasi / Yoon (<?= esc($counts['yoon']) ?>)</button>
+                <button class="filter-button" type="button" data-kana-filter="ekstensi">Ekstensi / Spesial (<?= esc($counts['ekstensi'] ?? 0) ?>)</button>
                 <button class="filter-button srs-due-btn" type="button" data-kana-filter="due" id="kanaDueBtn">
                     🔔 Ulasan Jatuh Tempo (<span id="kanaDueCount"><?= esc($dueCount ?? 0) ?></span>)
                 </button>

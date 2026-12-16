@@ -16,6 +16,7 @@ class JlptController extends BaseController
 
     public function index(): string
     {
+        $userId = (int) (session()->get('user_id') ?? 0);
         $level = $this->normalizeLevel($this->request->getGet('level') ?? 'N5');
         $model = new JlptModel();
 
@@ -24,8 +25,8 @@ class JlptController extends BaseController
             'levels'       => JlptModel::LEVELS,
             'rules'        => $model->getExamRules($level),
             'stats'        => $model->getLevelStats($level),
-            'mistakeCount' => $model->getMistakeCount(),
-            'recent'       => $model->getRecentResults(5),
+            'mistakeCount' => $model->getMistakeCount($userId),
+            'recent'       => $model->getRecentResults(5, $userId),
         ]);
     }
 
@@ -101,13 +102,23 @@ class JlptController extends BaseController
         $model = new JlptModel();
         $rules = $model->getExamRules($lvl);
 
-        return view('jlpt/exam', [
-            'level'        => $lvl,
-            'mode'         => 'resmi',
-            'section'      => 'all',
-            'totalMinutes' => (int) $rules['total_minutes'],
-            'rules'        => $rules,
-            'questions'    => $model->getExamQuestions($lvl, 'all'),
+        $fetcher = new \App\Libraries\JlptQuestionFetcher();
+        $packet  = $fetcher->buildOfficialExamPacket($lvl);
+        $allQuestions = array_merge($packet['sesi_1'], $packet['sesi_2'], $packet['sesi_3']);
+
+        $regNumber = 'JLPT-' . $lvl . '-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 4));
+        session()->set("official_exam_{$lvl}", [
+            'reg_number' => $regNumber,
+            'questions'  => $allQuestions,
+            'started_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return view('jlpt/official_exam', [
+            'level'     => $lvl,
+            'regNumber' => $regNumber,
+            'rules'     => $rules,
+            'packet'    => $packet,
+            'userName'  => (string) (session()->get('user_name') ?? 'Peserta Tamu'),
         ]);
     }
 
@@ -119,9 +130,78 @@ class JlptController extends BaseController
         $durasiDetik = max(1, (int) ($this->request->getPost('durasi_detik') ?? 1));
         $answers = (array) ($this->request->getPost('answers') ?? []);
 
-        $model = new JlptModel();
-        $questions = $model->getExamQuestions($lvl, $mode === 'resmi' ? 'all' : $sectionFilter);
-        $rules = $model->getExamRules($lvl);
+        $model  = new JlptModel();
+        $rules  = $model->getExamRules($lvl);
+        $now    = date('Y-m-d H:i:s');
+        $userId = (int) (session()->get('user_id') ?? 0);
+
+        if ($mode === 'resmi') {
+            $examSession = session()->get("official_exam_{$lvl}");
+            $questions   = is_array($examSession['questions'] ?? null) && $examSession['questions'] !== []
+                ? $examSession['questions']
+                : $model->getExamQuestions($lvl, 'all');
+            $regNumber   = (string) ($examSession['reg_number'] ?? ('JLPT-' . $lvl . '-' . date('Ymd') . '-RESMI'));
+
+            $fetcher = new \App\Libraries\JlptQuestionFetcher();
+            $eval    = $fetcher->evaluateScaledScore($questions, $answers, $rules);
+
+            foreach ($eval['mistakes'] as $m) {
+                $model->addMistake([
+                    'user_id'        => $userId,
+                    'level'          => $lvl,
+                    'section'        => $m['section'],
+                    'topik'          => $m['topik'],
+                    'soal_id'        => $m['db_id'] ?? null,
+                    'pertanyaan'     => $m['pertanyaan'],
+                    'pilihan'        => json_encode($m['pilihan_list'] ?? [], JSON_UNESCAPED_UNICODE),
+                    'jawaban_user'   => $m['jawaban_user'],
+                    'jawaban_benar'  => $m['jawaban_benar'],
+                    'pembahasan'     => $m['pembahasan'],
+                    'audio_script'   => $m['audio_script'] ?? null,
+                    'sudah_dikuasai' => 0,
+                    'created_at'     => $now,
+                ]);
+            }
+
+            $proctoringData = [
+                'gps_lat'          => $this->request->getPost('gps_lat'),
+                'gps_lng'          => $this->request->getPost('gps_lng'),
+                'camera_verified'  => $this->request->getPost('camera_verified') === '1',
+                'fullscreen_used'  => true,
+                'scaled_sections'  => [
+                    'moji_bunpou' => $eval['skor_moji_bunpou'],
+                    'dokkai'      => $eval['skor_dokkai'],
+                    'choukai'     => $eval['skor_choukai'],
+                ],
+                'submitted_at'     => $now,
+            ];
+
+            $resultId = $model->saveExamResult([
+                'user_id'             => $userId,
+                'level'               => $lvl,
+                'mode'                => 'resmi',
+                'skor_total'          => $eval['skor_total'],
+                'skor_moji_goi'       => $eval['skor_moji_bunpou'],
+                'skor_bunpou_dokkai'  => $eval['skor_dokkai'],
+                'skor_choukai'        => $eval['skor_choukai'],
+                'lulus'               => $eval['lulus'] ? 1 : 0,
+                'status'              => 'SELESAI',
+                'registration_number' => $regNumber,
+                'durasi_detik'        => $durasiDetik,
+                'waktu_per_seksi'     => json_encode($eval['sec_stats'], JSON_UNESCAPED_UNICODE),
+                'detail_jawaban'      => json_encode($eval['detail_list'], JSON_UNESCAPED_UNICODE),
+                'proctoring_log'      => json_encode($proctoringData, JSON_UNESCAPED_UNICODE),
+                'created_at'          => $now,
+            ]);
+
+            session()->remove("official_exam_{$lvl}");
+            (new \App\Models\GamificationModel())->awardActivityXp($userId, 'jlpt');
+
+            return redirect()->to(site_url("jlpt/evaluasi/{$resultId}"));
+        }
+
+        // Mode Simulasi Santai
+        $questions = $model->getExamQuestions($lvl, $sectionFilter);
 
         $secStats = [
             'moji_goi' => ['correct' => 0, 'total' => 0],
@@ -130,7 +210,6 @@ class JlptController extends BaseController
             'choukai'  => ['correct' => 0, 'total' => 0],
         ];
         $detailList = [];
-        $now = date('Y-m-d H:i:s');
 
         foreach ($questions as $q) {
             $sec = $q['section'];
@@ -141,6 +220,7 @@ class JlptController extends BaseController
                 $secStats[$sec]['correct']++;
             } else {
                 $model->addMistake([
+                    'user_id'        => $userId,
                     'level'          => $lvl,
                     'section'        => $sec,
                     'topik'          => $q['topik'],
@@ -184,16 +264,16 @@ class JlptController extends BaseController
             && (($skorMoji + $skorBunpouDokkai) >= $rules['pass_moji_bunpou'])
             && ($skorChoukai >= $rules['pass_choukai']);
 
-        $userId = (int) (session()->get('user_id') ?? 0);
         $resultId = $model->saveExamResult([
-            'user_id'            => $userId > 0 ? $userId : null,
+            'user_id'            => $userId,
             'level'              => $lvl,
-            'mode'               => $mode,
+            'mode'               => 'simulasi',
             'skor_total'         => $skorTotal,
             'skor_moji_goi'      => $skorMoji,
             'skor_bunpou_dokkai' => $skorBunpouDokkai,
             'skor_choukai'       => $skorChoukai,
             'lulus'              => $lulus ? 1 : 0,
+            'status'             => 'SELESAI',
             'durasi_detik'       => $durasiDetik,
             'waktu_per_seksi'    => json_encode($secStats, JSON_UNESCAPED_UNICODE),
             'detail_jawaban'     => json_encode($detailList, JSON_UNESCAPED_UNICODE),
@@ -205,11 +285,58 @@ class JlptController extends BaseController
         return redirect()->to(site_url("jlpt/evaluasi/{$resultId}"));
     }
 
+    public function disqualifyUjian(string $level): ResponseInterface
+    {
+        $lvl    = $this->normalizeLevel($level);
+        $userId = (int) (session()->get('user_id') ?? 0);
+        $reason = trim((string) ($this->request->getPost('reason') ?? 'Meninggalkan halaman ujian / pelanggaran pengawasan'));
+        $gpsLat = $this->request->getPost('gps_lat');
+        $gpsLng = $this->request->getPost('gps_lng');
+        $durasi = max(1, (int) ($this->request->getPost('durasi_detik') ?? 1));
+
+        $examSession = session()->get("official_exam_{$lvl}");
+        $regNumber   = (string) ($examSession['reg_number'] ?? ('JLPT-' . $lvl . '-' . date('Ymd') . '-DQ'));
+
+        $model = new JlptModel();
+        $model->saveExamResult([
+            'user_id'             => $userId,
+            'level'               => $lvl,
+            'mode'                => 'resmi',
+            'skor_total'          => 0,
+            'skor_moji_goi'       => 0,
+            'skor_bunpou_dokkai'  => 0,
+            'skor_choukai'        => 0,
+            'lulus'               => 0,
+            'status'              => 'DISKUALIFIKASI - PELANGGARAN PENGAWASAN',
+            'registration_number' => $regNumber,
+            'durasi_detik'        => $durasi,
+            'waktu_per_seksi'     => json_encode([], JSON_UNESCAPED_UNICODE),
+            'detail_jawaban'      => json_encode([], JSON_UNESCAPED_UNICODE),
+            'proctoring_log'      => json_encode([
+                'disqualified' => true,
+                'reason'       => $reason,
+                'gps_lat'      => $gpsLat,
+                'gps_lng'      => $gpsLng,
+                'timestamp'    => date('Y-m-d H:i:s'),
+            ], JSON_UNESCAPED_UNICODE),
+            'created_at'          => date('Y-m-d H:i:s'),
+        ]);
+
+        session()->remove("official_exam_{$lvl}");
+        session()->setFlashdata('proctor_alert', "Ujian Resmi JLPT {$lvl} ({$regNumber}) DIBATALKAN & DIDISKUALIFIKASI: {$reason}.");
+
+        return $this->response->setJSON([
+            'ok'       => true,
+            'redirect' => site_url('/'),
+        ]);
+    }
+
     public function evaluasi(int $id): string
     {
+        $userId = (int) (session()->get('user_id') ?? 0);
         $model = new JlptModel();
         $result = $model->getExamResult($id);
-        if ($result === null) {
+        if ($result === null || (int) ($result['user_id'] ?? 0) !== $userId) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
@@ -228,15 +355,48 @@ class JlptController extends BaseController
         }
         usort($weakTopics, static fn($a, $b) => $b['count'] <=> $a['count']);
 
+        $userName = (string) (session()->get('user_name') ?? '');
+        if ($userName === '' && $userId > 0) {
+            $userRow = (new \App\Models\UserModel())->find($userId);
+            $userName = (string) ($userRow['nama'] ?? 'Peserta Terdaftar');
+        }
+        if ($userName === '') {
+            $userName = 'Peserta Tamu';
+        }
+
+        $calcGrade = static function (int $correct, int $total): string {
+            if ($total <= 0) {
+                return 'C';
+            }
+            $pct = ($correct / $total) * 100;
+            if ($pct >= 67) {
+                return 'A';
+            }
+            if ($pct >= 34) {
+                return 'B';
+            }
+            return 'C';
+        };
+
+        $wList = $result['waktu_list'] ?? [];
+        $refGrades = [
+            'vocabulary' => $calcGrade((int) ($wList['moji_goi']['correct'] ?? 0), (int) ($wList['moji_goi']['total'] ?? 0)),
+            'grammar'    => $calcGrade((int) ($wList['bunpou']['correct'] ?? 0), (int) ($wList['bunpou']['total'] ?? 0)),
+            'reading'    => $calcGrade((int) ($wList['dokkai']['correct'] ?? 0), (int) ($wList['dokkai']['total'] ?? 0)),
+        ];
+
         return view('jlpt/evaluasi', [
             'result'     => $result,
             'rules'      => $rules,
             'weakTopics' => array_slice($weakTopics, 0, 4),
+            'userName'   => $userName,
+            'refGrades'  => $refGrades,
         ]);
     }
 
     public function bankSalah(): string
     {
+        $userId = (int) (session()->get('user_id') ?? 0);
         $level = $this->request->getGet('level');
         $levelNorm = $level ? $this->normalizeLevel($level) : null;
         $model = new JlptModel();
@@ -244,16 +404,18 @@ class JlptController extends BaseController
         return view('jlpt/bank_salah', [
             'activeLevel' => $levelNorm,
             'levels'      => JlptModel::LEVELS,
-            'mistakes'    => $model->getMistakes($levelNorm, false),
+            'mistakes'    => $model->getMistakes($levelNorm, false, $userId),
         ]);
     }
 
     public function saveMistake(): ResponseInterface
     {
+        $userId = (int) (session()->get('user_id') ?? 0);
         $payload = $this->request->getJSON(true) ?? $this->request->getPost();
         $model = new JlptModel();
 
         $model->addMistake([
+            'user_id'        => $userId,
             'level'          => $this->normalizeLevel($payload['level'] ?? 'N5'),
             'section'        => (string) ($payload['section'] ?? 'latihan'),
             'topik'          => (string) ($payload['topik'] ?? 'Latihan Modul'),
@@ -268,15 +430,16 @@ class JlptController extends BaseController
             'created_at'     => date('Y-m-d H:i:s'),
         ]);
 
-        return $this->response->setJSON(['ok' => true, 'count' => $model->getMistakeCount()]);
+        return $this->response->setJSON(['ok' => true, 'count' => $model->getMistakeCount($userId)]);
     }
 
     public function resolveMistake(): ResponseInterface
     {
+        $userId = (int) (session()->get('user_id') ?? 0);
         $payload = $this->request->getJSON(true) ?? $this->request->getPost();
         $id = (int) ($payload['id'] ?? 0);
         if ($id > 0) {
-            (new JlptModel())->resolveMistake($id);
+            (new JlptModel())->resolveMistake($id, $userId);
         }
         return $this->response->setJSON(['ok' => true]);
     }
