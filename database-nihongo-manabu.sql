@@ -3,6 +3,8 @@
 -- Cara pakai: import file ini lewat phpMyAdmin, atau jalankan:
 --   mysql -u root -p < database-nihongo-manabu.sql
 
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS nihongo_manabu
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -23,7 +25,7 @@ CREATE TABLE IF NOT EXISTS kana (
   cara_mengingat VARCHAR(255) DEFAULT NULL,
   urutan INT UNSIGNED NOT NULL DEFAULT 0,
   UNIQUE KEY uq_kana (jenis, huruf)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- Tabel kanji dasar
@@ -42,7 +44,7 @@ CREATE TABLE IF NOT EXISTS kanji (
   strokes INT UNSIGNED DEFAULT NULL,
   examples TEXT DEFAULT NULL,
   UNIQUE KEY uq_kanji (karakter)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- Tabel kosakata per tema
@@ -57,7 +59,7 @@ CREATE TABLE IF NOT EXISTS kosakata (
   arti_kalimat VARCHAR(255) DEFAULT NULL,
   level ENUM('dasar', 'menengah', 'lanjut') NOT NULL DEFAULT 'dasar',
   urutan INT UNSIGNED NOT NULL DEFAULT 0
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- Tabel kalimat sehari-hari
@@ -70,14 +72,14 @@ CREATE TABLE IF NOT EXISTS kalimat (
   arti VARCHAR(255) NOT NULL,
   penjelasan TEXT DEFAULT NULL,
   urutan INT UNSIGNED NOT NULL DEFAULT 0
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- Tabel partikel
 -- ============================================================
 CREATE TABLE IF NOT EXISTS partikel (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  partikel VARCHAR(10) NOT NULL,
+  partikel VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   romaji VARCHAR(10) NOT NULL,
   fungsi VARCHAR(150) NOT NULL,
   contoh_kalimat VARCHAR(255) NOT NULL,
@@ -88,7 +90,7 @@ CREATE TABLE IF NOT EXISTS partikel (
   examples TEXT DEFAULT NULL,
   notes TEXT DEFAULT NULL,
   UNIQUE KEY uq_partikel (partikel)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- Tabel pengguna, progres, dan hasil kuis
@@ -100,7 +102,7 @@ CREATE TABLE IF NOT EXISTS pengguna (
   password_hash VARCHAR(255) NOT NULL,
   dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_pengguna_email (email)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS progres (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -112,7 +114,7 @@ CREATE TABLE IF NOT EXISTS progres (
   terakhir_latihan TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_progres_pengguna FOREIGN KEY (pengguna_id)
     REFERENCES pengguna (id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS hasil_kuis (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -123,7 +125,7 @@ CREATE TABLE IF NOT EXISTS hasil_kuis (
   tanggal TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_hasil_kuis_pengguna FOREIGN KEY (pengguna_id)
     REFERENCES pengguna (id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- Data awal: hiragana dasar (46 huruf)

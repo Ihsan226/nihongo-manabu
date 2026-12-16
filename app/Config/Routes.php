@@ -13,3 +13,47 @@ $routes->get('kosakata/kategori/(:segment)', 'VocabularyController::byCategory/$
 $routes->get('kosakata/flashcard', 'VocabularyController::flashcard');
 $routes->get('partikel', 'ParticleController::index');
 $routes->get('partikel/(:segment)', 'ParticleController::detail/$1');
+
+// Pusat Persiapan & Simulasi Ujian JLPT (N5 - N1)
+$routes->get('jlpt', 'JlptController::index');
+$routes->get('jlpt/bank-salah', 'JlptController::bankSalah');
+$routes->post('jlpt/bank-salah/save', 'JlptController::saveMistake');
+$routes->post('jlpt/bank-salah/resolve', 'JlptController::resolveMistake');
+$routes->get('jlpt/evaluasi/(:num)', 'JlptController::evaluasi/$1');
+$routes->get('jlpt/(:segment)/kosakata', 'JlptController::kosakata/$1');
+$routes->get('jlpt/(:segment)/bunpou', 'JlptController::bunpou/$1');
+$routes->get('jlpt/(:segment)/dokkai', 'JlptController::dokkai/$1');
+$routes->get('jlpt/(:segment)/choukai', 'JlptController::choukai/$1');
+$routes->get('jlpt/(:segment)/simulasi', 'JlptController::simulasi/$1');
+$routes->get('jlpt/(:segment)/ujian', 'JlptController::ujian/$1');
+$routes->post('jlpt/(:segment)/submit', 'JlptController::submitUjian/$1');
+
+// SRS & Daily Streak API
+$routes->post('api/srs/review', 'SrsController::review');
+$routes->get('api/srs/due', 'SrsController::due');
+$routes->post('api/user/activity', 'SrsController::logActivity');
+
+// Simulasi Kaiwa & Mensetsu
+$routes->get('kaiwa', 'KaiwaController::index');
+$routes->get('kaiwa/(:segment)', 'KaiwaController::play/$1');
+
+// Kamus Mini & Pemecah Kalimat (Analyzer)
+$routes->get('analyzer', 'AnalyzerController::index');
+$routes->post('api/analyzer/parse', 'AnalyzerController::parse');
+
+// Auth & Gamifikasi
+$routes->get('login', 'AuthController::loginForm');
+$routes->post('login', 'AuthController::login');
+$routes->get('register', 'AuthController::registerForm');
+$routes->post('register', 'AuthController::register');
+$routes->get('logout', 'AuthController::logout');
+$routes->post('api/quests/claim', 'SrsController::claimQuest');
+
+// Profil & Statistik Belajar (Auth Protected)
+$routes->get('profil', 'ProfileController::index', ['filter' => 'auth']);
+$routes->post('profil/update', 'ProfileController::update', ['filter' => 'auth']);
+
+// CV Jepang Builder - Rirekisho JIS (Auth Protected)
+$routes->get('rirekisho', 'RirekishoController::index', ['filter' => 'auth']);
+$routes->post('rirekisho/save', 'RirekishoController::save', ['filter' => 'auth']);
+$routes->get('rirekisho/preview', 'RirekishoController::preview', ['filter' => 'auth']);

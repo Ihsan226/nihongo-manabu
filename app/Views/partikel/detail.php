@@ -1,57 +1,173 @@
 <?php
-$examples = [];
-if (!empty($item['examples'])) {
-    $decoded = json_decode($item['examples'], true);
-    if (is_array($decoded)) $examples = $decoded;
-}
-if ($examples === []) {
-    $examples = [[
-        'jepang' => $item['contoh_kalimat'],
-        'romaji' => $item['romaji'] . ' — contoh',
-        'arti' => $item['arti_kalimat'],
-    ]];
-}
+$examples = $item['contoh_list'] ?? [];
+$fungsiPola = $item['fungsi_pola_list'] ?? [];
+$perbandingan = $item['perbandingan_list'] ?? [];
+$kesalahan = $item['kesalahan_list'] ?? [];
+$latihan = $item['latihan_list'] ?? [];
+
+$particleEsc = esc($item['partikel']);
+$romajiKey = strtolower((string) $item['romaji']);
+$romajiToken = $romajiKey === 'wo' ? '(?:wo|o)' : preg_quote($romajiKey, '/');
+
+$highlightRomaji = static function (string $text) use ($romajiToken): string {
+    $safe = esc($text);
+    return (string) preg_replace(
+        '/(?<![a-zA-Z])(' . $romajiToken . ')(?![a-zA-Z])/i',
+        '<mark>$1</mark>',
+        $safe
+    );
+};
 ?>
 <!doctype html>
 <html lang="id">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= esc($item['partikel']) ?> — Partikel</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= $particleEsc ?> (<?= esc($item['romaji']) ?>) — Partikel</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
-<header class="site-header">
-    <a class="brand" href="<?= site_url('/') ?>"><span class="brand-mark"><?= esc($item['partikel']) ?></span><span>Nihongo Manabu</span></a>
-    <nav class="nav" aria-label="Navigasi utama">
-        <a href="<?= site_url('/') ?>">Beranda</a><a href="<?= site_url('hiragana') ?>">Hiragana</a><a href="<?= site_url('katakana') ?>">Katakana</a>
-        <a href="<?= site_url('kanji') ?>">Kanji</a><a href="<?= site_url('kosakata') ?>">Kosakata</a><a class="active" href="<?= site_url('partikel') ?>">Partikel</a>
-    </nav>
-</header>
+<?= view('partials/navbar', ['active' => 'partikel', 'glyph' => $item['partikel']]) ?>
+
 <main class="shell module-page">
     <a class="back-link" href="<?= site_url('partikel') ?>">← Kembali ke daftar Partikel</a>
+
     <article class="particle-detail">
-        <header><span class="particle-letter large"><?= esc($item['partikel']) ?></span><div><p class="eyebrow"><?= esc($item['romaji']) ?></p><h1><?= esc($item['fungsi']) ?></h1></div></header>
-        <section><h2>Fungsi Utama</h2><p><?= esc($item['penjelasan']) ?></p></section>
-        <section><h2>Pola Kalimat</h2><code class="pattern"><?= esc($item['pattern'] ?: $item['fungsi']) ?></code></section>
-        <section>
-            <h2>Contoh Kalimat</h2>
-            <?php foreach ($examples as $example): ?>
-                <?php
-                $japanese = esc($example['jepang'] ?? '');
-                $particle = esc($item['partikel']);
-                $highlighted = str_replace($item['partikel'], '<mark>' . $particle . '</mark>', $japanese);
-                ?>
-                <div class="sentence-example">
-                    <strong><?= $highlighted ?></strong>
-                    <span><?= esc($example['romaji'] ?? '') ?></span>
-                    <p><?= esc($example['arti'] ?? '') ?></p>
+        <header class="particle-hero-header">
+            <span class="particle-letter large"><?= $particleEsc ?></span>
+            <div>
+                <div class="particle-meta-row">
+                    <span class="badge-category"><?= esc($item['kategori'] ?: 'Partikel Dasar JLPT N5') ?></span>
+                    <span class="romaji-pill">Romaji: <strong><?= esc($item['romaji']) ?></strong></span>
                 </div>
-            <?php endforeach; ?>
+                <h1><?= esc($item['fungsi']) ?></h1>
+                <?php if (!empty($item['cara_baca'])): ?>
+                    <p class="reading-note"><?= esc($item['cara_baca']) ?></p>
+                <?php endif; ?>
+            </div>
+        </header>
+
+        <section>
+            <h2>Penjelasan Mendalam &amp; Nuansa Penggunaan</h2>
+            <p><?= esc($item['penjelasan_mendalam'] ?: $item['penjelasan']) ?></p>
+            <?php if (!empty($item['notes'])): ?>
+                <aside class="note-box">
+                    <strong>Catatan penting</strong>
+                    <p><?= esc($item['notes']) ?></p>
+                </aside>
+            <?php endif; ?>
         </section>
-        <?php if (!empty($item['notes'])): ?>
-            <aside class="note-box"><strong>Catatan penting</strong><p><?= esc($item['notes']) ?></p></aside>
+
+        <section>
+            <h2>Fungsi &amp; Pola Kalimat</h2>
+            <?php if ($fungsiPola !== []): ?>
+                <div class="function-list">
+                    <?php foreach ($fungsiPola as $idx => $fp): ?>
+                        <div class="function-card">
+                            <div class="function-head">
+                                <span class="function-num"><?= $idx + 1 ?></span>
+                                <strong><?= esc($fp['fungsi'] ?? '') ?></strong>
+                            </div>
+                            <code class="pattern"><?= esc($fp['pola'] ?? '') ?></code>
+                            <?php if (!empty($fp['keterangan'])): ?>
+                                <p><?= esc($fp['keterangan']) ?></p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <code class="pattern"><?= esc($item['pattern'] ?: $item['fungsi']) ?></code>
+            <?php endif; ?>
+        </section>
+
+        <section>
+            <h2>Contoh Kalimat Lengkap</h2>
+            <div class="example-list">
+                <?php foreach ($examples as $example): ?>
+                    <?php
+                    $japanese = esc($example['jepang'] ?? '');
+                    $highlightedJp = str_replace($particleEsc, '<mark>' . $particleEsc . '</mark>', $japanese);
+                    $highlightedRm = $highlightRomaji((string) ($example['romaji'] ?? ''));
+                    ?>
+                    <div class="sentence-example">
+                        <div class="vocab-head" style="justify-content:space-between;">
+                            <strong class="jp-sentence"><?= $highlightedJp ?></strong>
+                            <button type="button" class="button secondary speech-btn partikel-speech-btn" data-target="<?= esc($example['jepang'] ?? '') ?>" style="min-height:32px; padding:4px 10px; font-size:.8rem;">🎤 Latih Ucap</button>
+                        </div>
+                        <span class="rm-sentence"><?= $highlightedRm ?></span>
+                        <p class="id-sentence"><?= esc($example['arti'] ?? '') ?></p>
+                        <div class="speech-result" hidden></div>
+                        <?php if (!empty($example['catatan'])): ?>
+                            <small class="example-note"><?= esc($example['catatan']) ?></small>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
+        <?php if ($perbandingan !== []): ?>
+            <section>
+                <h2>Perbandingan Partikel Mirip (Jangan Tertukar!)</h2>
+                <div class="compare-list">
+                    <?php foreach ($perbandingan as $cmp): ?>
+                        <div class="compare-card">
+                            <h3><?= esc($cmp['judul'] ?? '') ?></h3>
+                            <p><?= esc($cmp['penjelasan'] ?? '') ?></p>
+                            <div class="compare-examples">
+                                <div class="compare-item"><?= esc($cmp['contoh_a'] ?? '') ?></div>
+                                <div class="compare-item"><?= esc($cmp['contoh_b'] ?? '') ?></div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($kesalahan !== []): ?>
+            <section>
+                <h2>Kesalahan Umum Pemula</h2>
+                <div class="mistake-list">
+                    <?php foreach ($kesalahan as $err): ?>
+                        <div class="mistake-card">
+                            <div class="mistake-bad"><strong>❌ Salah:</strong> <?= esc($err['salah'] ?? '') ?></div>
+                            <div class="mistake-good"><strong>✅ Benar:</strong> <?= esc($err['benar'] ?? '') ?></div>
+                            <p class="mistake-reason"><?= esc($err['alasan'] ?? '') ?></p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($latihan !== []): ?>
+            <section class="quiz-section" id="particleQuiz" data-total="<?= count($latihan) ?>">
+                <div class="quiz-header">
+                    <h2>Mini Latihan Soal Interaktif</h2>
+                    <span class="progress-chip" id="quizScore">Skor: 0 / <?= count($latihan) ?></span>
+                </div>
+                <div class="quiz-list">
+                    <?php foreach ($latihan as $qIdx => $q): ?>
+                        <div class="quiz-card" data-answer="<?= esc($q['jawaban_benar']) ?>" data-explanation="<?= esc($q['penjelasan']) ?>">
+                            <p class="quiz-question">
+                                <span class="quiz-num">Soal <?= $qIdx + 1 ?>.</span>
+                                <?= esc($q['pertanyaan']) ?>
+                            </p>
+                            <div class="quiz-options">
+                                <?php foreach ($q['pilihan_list'] as $opt): ?>
+                                    <button type="button" class="quiz-option" data-choice="<?= esc($opt) ?>">
+                                        <?= esc($opt) ?>
+                                    </button>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="quiz-feedback" hidden></div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
         <?php endif; ?>
     </article>
 </main>
+
+<script src="<?= base_url('assets/js/speech-checker.js') ?>"></script>
+<script src="<?= base_url('assets/js/modules.js') ?>"></script>
 </body>
 </html>

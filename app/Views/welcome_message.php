@@ -1,28 +1,130 @@
 <!doctype html>
 <html lang="id">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nihongo Manabu</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
-    <header class="site-header">
-        <a class="brand" href="<?= site_url('/') ?>" aria-label="Beranda Nihongo Manabu">
-            <span class="brand-mark">あ</span>
-            <span>Nihongo Manabu</span>
-        </a>
-        <nav class="nav" aria-label="Navigasi utama">
-            <a class="active" href="<?= site_url('/') ?>">Beranda</a>
-            <a href="<?= site_url('hiragana') ?>">Hiragana</a>
-            <a href="<?= site_url('katakana') ?>">Katakana</a>
-            <a href="<?= site_url('kanji') ?>">Kanji</a>
-            <a href="<?= site_url('kosakata') ?>">Kosakata</a>
-            <a href="<?= site_url('partikel') ?>">Partikel</a>
-        </nav>
-    </header>
+    <?= view('partials/navbar', ['active' => 'home', 'glyph' => 'あ']) ?>
 
     <main class="home-container dashboard">
+        <?php
+        $totalDue = (int) ($dueCounts['total'] ?? 0);
+        $todayMinutes = (int) ($streak['today_minutes'] ?? 0);
+        $targetMinutes = (int) ($streak['target_minutes'] ?? 15);
+        $targetPct = min(100, (int) round(($todayMinutes / max(1, $targetMinutes)) * 100));
+        ?>
+        <section class="srs-banner" aria-label="Ulasan SRS Hari Ini">
+            <div>
+                <span class="eyebrow" style="margin-bottom:4px;">Spaced Repetition System (SRS)</span>
+                <strong>🔔 Ulasan Hari Ini: <?= esc($totalDue) ?> Kartu Jatuh Tempo</strong>
+                <small style="display:block; color:var(--muted); margin-top:4px;">
+                    Hiragana: <?= esc($dueCounts['hiragana'] ?? 0) ?> ·
+                    Katakana: <?= esc($dueCounts['katakana'] ?? 0) ?> ·
+                    Kanji: <?= esc($dueCounts['kanji'] ?? 0) ?> ·
+                    Kosakata: <?= esc($dueCounts['kosakata'] ?? 0) ?>
+                </small>
+            </div>
+            <div class="hero-actions" style="margin-top:0;">
+                <a class="button secondary" href="<?= site_url('hiragana') ?>">Ulas Hiragana</a>
+                <a class="button secondary" href="<?= site_url('kanji') ?>">Ulas Kanji</a>
+                <a class="button primary" href="<?= site_url('kosakata') ?>">Ulas Kosakata</a>
+            </div>
+        </section>
+
+        <section class="streak-grid" aria-label="Daily Streak & Kesiapan JLPT">
+            <article class="jlpt-item-card">
+                <div class="vocab-head" style="justify-content:space-between;">
+                    <div>
+                        <span class="eyebrow" style="margin:0;">Daily Streak</span>
+                        <h2 style="margin:4px 0 0; font-size:1.8rem;">🔥 <?= esc($streak['current_streak'] ?? 0) ?> Hari Beruntun</h2>
+                    </div>
+                    <span class="romaji-pill"><?= esc($streak['today_reviews'] ?? 0) ?> ulasan hari ini</span>
+                </div>
+                <div class="week-dots" aria-label="Aktivitas minggu ini">
+                    <?php foreach (($streak['week_days'] ?? []) as $day): ?>
+                        <div class="week-day <?= $day['active'] ? 'active' : '' ?> <?= $day['is_today'] ? 'today' : '' ?>">
+                            <span><?= esc($day['label']) ?></span>
+                            <i><?= $day['active'] ? '✓' : '·' ?></i>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <div style="margin-top:14px;">
+                    <div class="vocab-head" style="justify-content:space-between; font-size:.84rem;">
+                        <strong>Target Harian (10–15 Menit)</strong>
+                        <span><?= esc($todayMinutes) ?> / <?= esc($targetMinutes) ?> menit (<?= esc($targetPct) ?>%)</span>
+                    </div>
+                    <div class="progress-track"><div class="progress-fill" style="width:<?= esc($targetPct) ?>%;"></div></div>
+                </div>
+            </article>
+
+            <article class="jlpt-item-card">
+                <div class="vocab-head" style="justify-content:space-between;">
+                    <div>
+                        <span class="eyebrow" style="margin:0;">Kesiapan Ujian</span>
+                        <h2 style="margin:4px 0 0; font-size:1.35rem;">Grafik Kesiapan JLPT (N5–N1)</h2>
+                    </div>
+                    <a class="button secondary" href="<?= site_url('jlpt') ?>" style="min-height:36px; padding:6px 12px; font-size:.84rem;">Buka Hub JLPT</a>
+                </div>
+                <div class="readiness-list">
+                    <?php foreach (($jlptReadiness ?? []) as $lvl => $r): ?>
+                        <div class="readiness-row">
+                            <span class="readiness-lvl"><?= esc($lvl) ?></span>
+                            <div class="progress-track"><div class="progress-fill" style="width:<?= esc($r['percent']) ?>%;"></div></div>
+                            <span class="readiness-pct">
+                                <?= esc($r['percent']) ?>%
+                                <?= $r['exam_avg'] !== null ? '· Avg ' . esc($r['exam_avg']) . '/180' : '' ?>
+                            </span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </article>
+        </section>
+
+        <section class="jlpt-item-card" style="margin-bottom:18px;" aria-label="Misi Harian & XP">
+            <div class="vocab-head" style="justify-content:space-between; margin-bottom:12px;">
+                <div>
+                    <span class="eyebrow" style="margin:0;">Gamifikasi &amp; Misi Harian</span>
+                    <h2 style="margin:4px 0 0; font-size:1.35rem;">
+                        <?php if (!empty($currentUser)): ?>
+                            Level <?= esc($currentUser['level_user']) ?> · <?= esc($currentUser['total_xp']) ?> XP
+                        <?php else: ?>
+                            3 Misi Harian Hari Ini <small style="font-size:.82rem; color:var(--muted); font-weight:700;">(<a href="<?= site_url('login') ?>" style="color:var(--red-dark);">Masuk</a> untuk simpan XP &amp; Lencana)</small>
+                        <?php endif; ?>
+                    </h2>
+                </div>
+                <?php if (!empty($currentUser)): ?>
+                    <a class="button secondary" href="<?= site_url('profil') ?>" style="min-height:36px; padding:6px 12px; font-size:.84rem;">Profil &amp; Lencana</a>
+                <?php endif; ?>
+            </div>
+            <div class="quest-grid">
+                <?php foreach (($dailyQuests ?? []) as $q): ?>
+                    <?php
+                    $done = (int) $q['current_count'] >= (int) $q['target_count'];
+                    $claimed = (int) $q['claimed'] === 1;
+                    $qPct = min(100, (int) round(((int) $q['current_count'] / max(1, (int) $q['target_count'])) * 100));
+                    ?>
+                    <div class="jlpt-item-card" style="background:#fbfcfa;">
+                        <div class="vocab-head" style="justify-content:space-between;">
+                            <strong style="font-size:.92rem;"><?= esc($q['title']) ?></strong>
+                            <span class="romaji-pill">+<?= esc($q['reward_xp']) ?> XP</span>
+                        </div>
+                        <small style="color:var(--muted); font-weight:700;"><?= esc($q['current_count']) ?> / <?= esc($q['target_count']) ?></small>
+                        <div class="progress-track" style="margin-bottom:10px;"><div class="progress-fill" style="width:<?= esc($qPct) ?>%;"></div></div>
+                        <?php if ($claimed): ?>
+                            <span class="badge-category" style="background:#dcfce7; color:#166534;">✓ Sudah Diklaim</span>
+                        <?php elseif ($done): ?>
+                            <button type="button" class="button primary claim-quest-btn" data-quest-id="<?= esc($q['id']) ?>" style="min-height:34px; padding:4px 12px; font-size:.82rem;">Klaim +<?= esc($q['reward_xp']) ?> XP</button>
+                        <?php else: ?>
+                            <span class="badge-category">Dalam Progres</span>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
         <section class="hero">
             <p class="eyebrow">Latihan 10–15 menit</p>
             <h1>Belajar bahasa Jepang satu langkah sehari.</h1>
@@ -36,13 +138,13 @@
         <section class="stats stats-five" aria-label="Ringkasan belajar">
             <article class="stat-card">
                 <span class="stat-label">Materi utama</span>
-                <strong>46</strong>
-                <small>huruf hiragana dasar</small>
+                <strong><?= esc($counts['hiragana'] ?? 104) ?></strong>
+                <small>huruf hiragana lengkap</small>
             </article>
             <article class="stat-card">
                 <span class="stat-label">Lanjutan</span>
-                <strong>46</strong>
-                <small>huruf katakana dasar</small>
+                <strong><?= esc($counts['katakana'] ?? 104) ?></strong>
+                <small>huruf katakana lengkap</small>
             </article>
             <article class="stat-card accent">
                 <span class="stat-label">Target</span>
@@ -70,7 +172,7 @@
                 <span class="lesson-glyph">あ</span>
                 <span>
                     <strong>Hiragana</strong>
-                    <small>Tabel 46 huruf dengan detail dan contoh kata</small>
+                    <small>Tabel 104 huruf (dasar, dakuten, yoon) dengan detail</small>
                 </span>
                 <span class="lesson-arrow" aria-hidden="true">→</span>
             </a>
@@ -106,7 +208,57 @@
                 </span>
                 <span class="lesson-arrow" aria-hidden="true">→</span>
             </a>
+            <a class="lesson-card jlpt-highlight-card" href="<?= site_url('jlpt') ?>">
+                <span class="lesson-glyph">試</span>
+                <span>
+                    <strong>Pusat Persiapan &amp; Simulasi JLPT (N5–N1)</strong>
+                    <small>Moji-Goi, Bunpou, Dokkai, Choukai, Ujian Resmi ber-timer, Evaluasi &amp; Bank Salah</small>
+                </span>
+                <span class="lesson-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="lesson-card" href="<?= site_url('kaiwa') ?>">
+                <span class="lesson-glyph">話</span>
+                <span>
+                    <strong>Simulasi Kaiwa &amp; Mensetsu</strong>
+                    <small>Roleplay wawancara kerja (Keigo) &amp; percakapan harian dengan audio ja-JP</small>
+                </span>
+                <span class="lesson-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="lesson-card" href="<?= site_url('analyzer') ?>">
+                <span class="lesson-glyph">析</span>
+                <span>
+                    <strong>Kamus Mini &amp; Pemecah Kalimat (Analyzer)</strong>
+                    <small>Tempel kalimat Jepang untuk melihat Furigana, Romaji, warna jenis kata, dan arti</small>
+                </span>
+                <span class="lesson-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="lesson-card" href="<?= site_url('rirekisho') ?>">
+                <span class="lesson-glyph">履</span>
+                <span>
+                    <strong>CV Jepang Builder (Rirekisho JIS)</strong>
+                    <small>Buat CV standar resmi Jepang 2 halaman lengkap dengan foto 3×4 &amp; cetak PDF</small>
+                </span>
+                <span class="lesson-arrow" aria-hidden="true">→</span>
+            </a>
         </section>
     </main>
+    <script>
+        document.querySelectorAll('.claim-quest-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                fetch(<?= json_encode(site_url('api/quests/claim')) ?>, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ quest_id: Number(btn.dataset.questId || 0) }),
+                })
+                .then((r) => r.json())
+                .then((res) => {
+                    if (res && res.ok) {
+                        btn.outerHTML = '<span class="badge-category" style="background:#dcfce7; color:#166534;">✓ Sudah Diklaim</span>';
+                    }
+                })
+                .catch(() => {});
+            });
+        });
+    </script>
 </body>
 </html>

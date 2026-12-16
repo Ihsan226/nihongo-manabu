@@ -18,6 +18,30 @@ class App extends BaseConfig
      */
     public string $baseURL = 'http://localhost:8080/';
 
+    public function __construct()
+    {
+        parent::__construct();
+
+        if (!empty($_SERVER['HTTP_HOST'])) {
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+                || (int) ($_SERVER['SERVER_PORT'] ?? 80) === 443;
+
+            $scheme = $isHttps ? 'https' : 'http';
+            $host   = (string) ($_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST']);
+            if (str_contains($host, ',')) {
+                $host = trim(explode(',', $host)[0]);
+            }
+
+            $scriptDir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+            $basePath  = ($scriptDir === '/' || $scriptDir === '.' || $scriptDir === '')
+                ? '/'
+                : rtrim($scriptDir, '/') . '/';
+
+            $this->baseURL = "{$scheme}://{$host}{$basePath}";
+        }
+    }
+
     /**
      * Allowed Hostnames in the Site URL other than the hostname in the baseURL.
      * If you want to accept multiple Hostnames, set this.

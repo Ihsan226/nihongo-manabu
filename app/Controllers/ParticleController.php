@@ -8,20 +8,28 @@ class ParticleController extends BaseController
 {
     public function index(): string
     {
-        $items = (new ParticleModel())->orderBy('urutan', 'ASC')->findAll();
-        return view('partikel/index', ['items' => $items]);
+        $activeLevel = strtoupper(trim((string) $this->request->getGet('level')));
+        $validLevels = ['N5', 'N4', 'N3', 'N2', 'N1'];
+        if (!in_array($activeLevel, $validLevels, true)) {
+            $activeLevel = null;
+        }
+
+        $model = new ParticleModel();
+        if ($activeLevel !== null) {
+            $model->where('jlpt_level', $activeLevel);
+        }
+        $items = $model->orderBy('urutan', 'ASC')->findAll();
+
+        return view('partikel/index', [
+            'items'       => $items,
+            'activeLevel' => $activeLevel,
+            'levels'      => $validLevels,
+        ]);
     }
 
-    public function detail(string $particle): string
+    public function detail(string $romaji): string
     {
-        $romajiMap = [
-            'wa' => 'は', 'ga' => 'が', 'o' => 'を', 'wo' => 'を',
-            'ni' => 'に', 'de' => 'で', 'e' => 'へ', 'no' => 'の',
-            'mo' => 'も', 'to' => 'と', 'ka' => 'か',
-        ];
-        $particle = rawurldecode($particle);
-        $particleKana = $romajiMap[$particle] ?? $particle;
-        $item = (new ParticleModel())->where('partikel', $particleKana)->first();
+        $item = (new ParticleModel())->findDetailByRomaji($romaji);
         if ($item === null) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
