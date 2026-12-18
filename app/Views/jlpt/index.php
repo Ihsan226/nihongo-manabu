@@ -43,6 +43,23 @@
         <a class="button primary" href="<?= site_url('jlpt/' . $level . '/ujian') ?>">Mulai Simulasi Standar Resmi <?= esc($level) ?></a>
     </section>
 
+    <section class="jlpt-rules-banner" style="margin-top:16px;">
+        <div>
+            <p class="eyebrow">Daily Drill · 10 Soal · ~5 Menit</p>
+            <strong>Latihan Harian <?= esc($level) ?> · Streak <?= esc($dailyStreak) ?> Hari Berturut-turut</strong>
+            <?php if ($dailyLog !== null): ?>
+                <p style="margin:6px 0 0;">Skor hari ini: <?= esc($dailyLog['score']) ?> / <?= esc($dailyLog['total_questions']) ?></p>
+            <?php else: ?>
+                <p style="margin:6px 0 0;">Satu set soal campuran diacak khusus untuk akun dan tanggal hari ini.</p>
+            <?php endif; ?>
+        </div>
+        <?php if ((int) (session()->get('user_id') ?? 0) > 0): ?>
+            <a class="button primary" href="<?= site_url('jlpt/latihan-harian?level=' . $level . ($dailyLog !== null ? '&ulang=1' : '')) ?>"><?= $dailyLog !== null ? 'Kerjakan Lagi' : 'Mulai Latihan Harian' ?></a>
+        <?php else: ?>
+            <a class="button primary" href="<?= site_url('login') ?>">Masuk untuk mulai</a>
+        <?php endif; ?>
+    </section>
+
     <section class="jlpt-module-grid" aria-label="7 Modul Persiapan JLPT <?= esc($level) ?>">
         <a class="jlpt-module-card" href="<?= site_url('jlpt/' . $level . '/kosakata') ?>">
             <div class="jlpt-module-top">
@@ -106,7 +123,11 @@
             </div>
             <div>
                 <h3>6. Simulasi Standar Resmi (Proctored Mock Exam)</h3>
-                <p>Simulasi berformat resmi 3 sesi bertahap dengan Kamera + GPS + Fullscreen dan Scaled Score 0–180.</p>
+                <?php if (in_array($level, ['N2', 'N1'], true)): ?>
+                    <p>Simulasi berformat resmi 2 sesi bertahap (Moji・Goi・Bunpou・Dokkai + Choukai) dengan Kamera + GPS + Fullscreen dan Scaled Score 0–180.</p>
+                <?php else: ?>
+                    <p>Simulasi berformat resmi 3 sesi bertahap dengan Kamera + GPS + Fullscreen dan Scaled Score 0–180.</p>
+                <?php endif; ?>
             </div>
         </a>
 
@@ -120,6 +141,42 @@
                 <p>Review semua soal yang pernah salah, baca pembahasan, dan latih ulang hingga benar.</p>
             </div>
         </a>
+
+        <a class="jlpt-module-card" href="<?= site_url('jlpt/bank-soal?level=' . $level) ?>">
+            <div class="jlpt-module-top">
+                <span class="jlpt-module-icon">問</span>
+                <span class="badge-category">Lokal + API · N5–N1</span>
+            </div>
+            <div>
+                <h3>8. Bank Soal JLPT</h3>
+                <p>Filter Moji-Goi, Bunpou, Dokkai, Choukai, sumber, dan status jawaban.</p>
+            </div>
+        </a>
+    </section>
+
+    <section class="jlpt-item-card">
+        <p class="eyebrow">Video Pembelajaran JLPT</p>
+        <div class="jlpt-module-grid">
+            <?php foreach ($learningVideos as $video): ?>
+                <article class="jlpt-module-card">
+                    <div style="aspect-ratio:16/9; overflow:hidden; border-radius:12px;">
+                        <iframe src="https://www.youtube-nocookie.com/embed/<?= esc($video['id']) ?>?playsinline=1" title="<?= esc($video['title']) ?>" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>
+                    </div>
+                    <h3><?= esc($video['title']) ?></h3>
+                    <p><?= esc($video['channel']) ?> · <?= esc($video['duration']) ?></p>
+                    <p><?= esc($video['summary']) ?></p>
+                    <?php if ((int) (session()->get('user_id') ?? 0) > 0 && !$video['watched']): ?>
+                        <form method="post" action="<?= site_url('video-history/mark') ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="video_id" value="<?= esc($video['id']) ?>">
+                            <input type="hidden" name="context" value="jlpt">
+                            <input type="hidden" name="return_to" value="jlpt?level=<?= esc($level) ?>">
+                            <button class="button secondary" type="submit">Sudah Ditonton</button>
+                        </form>
+                    <?php elseif (!empty($video['watched'])): ?><span class="romaji-pill">Sudah Ditonton</span><?php endif; ?>
+                </article>
+            <?php endforeach; ?>
+        </div>
     </section>
 
     <section class="jlpt-item-card">
@@ -129,9 +186,15 @@
         <?php else: ?>
             <div class="vocab-list">
                 <?php foreach ($recent as $r): ?>
+                    <?php
+                    $historyMode = strtolower(trim((string) ($r['mode'] ?? '')));
+                    $historyLabel = str_contains($historyMode, 'resmi')
+                        ? 'Simulasi Standar Resmi'
+                        : 'Simulasi Santai';
+                    ?>
                     <div class="vocab-row" style="min-height:64px;">
                         <div>
-                            <strong>JLPT <?= esc($r['level']) ?> (<?= esc(ucfirst($r['mode'])) ?>)</strong>
+                            <strong>JLPT <?= esc($r['level']) ?> (<?= esc($historyLabel) ?>)</strong>
                             <small><?= esc($r['created_at']) ?></small>
                         </div>
                         <div>

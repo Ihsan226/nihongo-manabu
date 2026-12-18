@@ -21,8 +21,34 @@
         <a class="filter-button <?= $activeCategory === null ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>">Semua (<?= count($scenarios) ?>)</a>
         <a class="filter-button <?= $activeCategory === 'mensetsu' ? 'active' : '' ?>" href="<?= site_url('kaiwa?kategori=mensetsu') ?>">Wawancara Kerja (Mensetsu)</a>
         <a class="filter-button <?= $activeCategory === 'harian' ? 'active' : '' ?>" href="<?= site_url('kaiwa?kategori=harian') ?>">Percakapan Harian</a>
+        <a class="filter-button <?= $activeCategory === 'video' ? 'active' : '' ?>" href="<?= site_url('kaiwa?kategori=video') ?>">Video Wawancara &amp; Praktik</a>
     </div>
 
+    <?php if ($activeCategory === 'video'): ?>
+        <div class="jlpt-module-grid">
+            <?php foreach ($videos as $video): ?>
+                <article class="jlpt-module-card">
+                    <div style="aspect-ratio:16/9; overflow:hidden; border-radius:12px;">
+                        <iframe src="https://www.youtube-nocookie.com/embed/<?= esc($video['id']) ?>?playsinline=1" title="<?= esc($video['title']) ?>" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>
+                    </div>
+                    <h3><?= esc($video['title']) ?></h3>
+                    <p><?= esc($video['channel']) ?> · <?= esc($video['duration']) ?></p>
+                    <p><?= esc($video['summary']) ?></p>
+                    <?php if ((int) (session()->get('user_id') ?? 0) > 0): ?>
+                        <?php if ($video['watched']): ?><span class="romaji-pill">Sudah Ditonton</span><?php else: ?>
+                            <form method="post" action="<?= site_url('video-history/mark') ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="video_id" value="<?= esc($video['id']) ?>">
+                                <input type="hidden" name="context" value="kaiwa">
+                                <input type="hidden" name="return_to" value="kaiwa?kategori=video">
+                                <button class="button secondary" type="submit">Sudah Ditonton</button>
+                            </form>
+                        <?php endif; ?>
+                    <?php else: ?><a class="button secondary" href="<?= site_url('login') ?>">Masuk untuk menyimpan riwayat</a><?php endif; ?>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php else: ?>
     <div class="jlpt-module-grid">
         <?php foreach ($scenarios as $sc): ?>
             <a class="jlpt-module-card <?= $sc['kategori'] === 'mensetsu' ? 'official' : '' ?>" href="<?= site_url('kaiwa/' . rawurlencode($sc['slug'])) ?>">
@@ -41,6 +67,7 @@
             </a>
         <?php endforeach; ?>
     </div>
+    <?php endif; ?>
 </main>
 </body>
 </html>

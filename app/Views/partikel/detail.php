@@ -6,6 +6,7 @@ $kesalahan = $item['kesalahan_list'] ?? [];
 $latihan = $item['latihan_list'] ?? [];
 
 $particleEsc = esc($item['partikel']);
+$particleLength = mb_strlen((string) $item['partikel'], 'UTF-8');
 $romajiKey = strtolower((string) $item['romaji']);
 $romajiToken = $romajiKey === 'wo' ? '(?:wo|o)' : preg_quote($romajiKey, '/');
 
@@ -34,7 +35,7 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
 
     <article class="particle-detail">
         <header class="particle-hero-header">
-            <span class="particle-letter large"><?= $particleEsc ?></span>
+            <span class="particle-letter large<?= $particleLength > 3 ? ' is-long' : '' ?>"><?= $particleEsc ?></span>
             <div>
                 <div class="particle-meta-row">
                     <span class="badge-category"><?= esc($item['kategori'] ?: 'Partikel Dasar JLPT N5') ?></span>
@@ -101,6 +102,43 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
                             <small class="example-note"><?= esc($example['catatan']) ?></small>
                         <?php endif; ?>
                     </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
+        <section class="jlpt-item-card">
+            <p class="eyebrow">Video Pembelajaran</p>
+            <h2>Video Penjelasan Partikel <?= $particleEsc ?></h2>
+            <div class="jlpt-module-grid">
+                <?php foreach ($videos as $video): ?>
+                    <article class="jlpt-module-card">
+                        <div style="aspect-ratio:16/9; overflow:hidden; border-radius:12px;">
+                            <iframe src="https://www.youtube-nocookie.com/embed/<?= esc($video['id']) ?>?playsinline=1" title="<?= esc($video['title']) ?>" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>
+                        </div>
+                        <h3><?= esc($video['title']) ?></h3>
+                        <p><?= esc($video['channel']) ?> · <?= esc($video['duration']) ?></p>
+                        <p><?= esc($video['summary']) ?></p>
+                        <ul>
+                            <li>Perhatikan fungsi partikel dalam konteks kalimat.</li>
+                            <li>Bandingkan contoh lisan dengan pola dan contoh di halaman ini.</li>
+                            <li>Catat perubahan nuansa ketika topik atau fokus kalimat berubah.</li>
+                        </ul>
+                        <?php if ((int) (session()->get('user_id') ?? 0) > 0): ?>
+                            <?php if ($video['watched']): ?>
+                                <span class="romaji-pill">Sudah Ditonton</span>
+                            <?php else: ?>
+                                <form method="post" action="<?= site_url('video-history/mark') ?>">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="video_id" value="<?= esc($video['id']) ?>">
+                                    <input type="hidden" name="context" value="partikel">
+                                    <input type="hidden" name="return_to" value="partikel/<?= rawurlencode($romajiKey) ?>">
+                                    <button class="button secondary" type="submit">Sudah Ditonton</button>
+                                </form>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <a class="button secondary" href="<?= site_url('login') ?>">Masuk untuk menyimpan riwayat</a>
+                        <?php endif; ?>
+                    </article>
                 <?php endforeach; ?>
             </div>
         </section>

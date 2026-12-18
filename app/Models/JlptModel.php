@@ -51,8 +51,8 @@ class JlptModel extends Model
                 'desc'             => 'Level menengah: memahami artikel berita pendek & percakapan natural.',
             ],
             'N2' => [
-                'sections'         => ['Moji-Goi (45 mnt)', 'Bunpou & Dokkai (60 mnt)', 'Choukai (50 mnt)'],
-                'session_timers'   => ['sesi_1' => 45, 'sesi_2' => 60, 'sesi_3' => 50],
+                'sections'         => ['Moji・Goi・Bunpou & Dokkai (105 mnt)', 'Choukai (50 mnt)'],
+                'session_timers'   => ['sesi_1' => 105, 'sesi_2' => 50],
                 'total_minutes'    => 155,
                 'pass_total'       => 90,
                 'kijunten'         => 19,
@@ -61,8 +61,8 @@ class JlptModel extends Model
                 'desc'             => 'Level bisnis/profesional: wacana formal dan diskusi kerja.',
             ],
             'N1' => [
-                'sections'         => ['Moji-Goi (45 mnt)', 'Bunpou & Dokkai (65 mnt)', 'Choukai (55 mnt)'],
-                'session_timers'   => ['sesi_1' => 45, 'sesi_2' => 65, 'sesi_3' => 55],
+                'sections'         => ['Moji・Goi・Bunpou & Dokkai (110 mnt)', 'Choukai (55 mnt)'],
+                'session_timers'   => ['sesi_1' => 110, 'sesi_2' => 55],
                 'total_minutes'    => 165,
                 'pass_total'       => 100,
                 'kijunten'         => 19,
@@ -197,8 +197,100 @@ class JlptModel extends Model
             return null;
         }
         $row['detail_list'] = json_decode((string) ($row['detail_jawaban'] ?? '[]'), true) ?: [];
-        $row['waktu_list'] = json_decode((string) ($row['waktu_per_seksi'] ?? '[]'), true) ?: [];
+        $rawScores = (string) ($row['section_scores_json'] ?? '');
+        if ($rawScores === '') {
+            $rawScores = (string) ($row['waktu_per_seksi'] ?? '[]');
+        }
+        $decodedScores = json_decode($rawScores, true);
+        if (!is_array($decodedScores) || $decodedScores === []) {
+            $decodedScores = json_decode((string) ($row['waktu_per_seksi'] ?? '[]'), true);
+        }
+        $row['section_scores'] = is_array($decodedScores) ? $decodedScores : [];
+        $row['waktu_list'] = $row['section_scores'];
         return $row;
+    }
+
+    /**
+     * Convert stored raw section counts into the displayed JLPT score components.
+     *
+     * @return array{gengo_chishiki:int,dokkai:int,choukai:int}
+     */
+    public function getDisplayScoreComponents(array $result): array
+    {
+        $isN2OrN1 = in_array($result['level'] ?? '', ['N2', 'N1'], true);
+        $sections = $result['section_scores'] ?? $result['waktu_list'] ?? [];
+        if (!is_array($sections)) {
+            $sections = [];
+        }
+
+        $scoreFromStats = static function ($stats): ?int {
+            if (is_numeric($stats)) {
+                return max(0, min(60, (int) $stats));
+            }
+            if (!is_array($stats)) {
+                return null;
+            }
+
+            foreach (['scaled_score', 'score', 'skor'] as $scoreKey) {
+                if (isset($stats[$scoreKey]) && is_numeric($stats[$scoreKey])) {
+                    return max(0, min(60, (int) $stats[$scoreKey]));
+                }
+            }
+
+            $correct = (int) ($stats['correct'] ?? 0);
+            $total = (int) ($stats['total'] ?? 0);
+            return $total > 0 ? (int) round(($correct / $total) * 60) : null;
+        };
+
+        $combinedScore = static function (array $sectionStats) use ($scoreFromStats): ?int {
+            $correct = 0;
+            $total = 0;
+            $directScores = [];
+            foreach ($sectionStats as $stats) {
+                if (is_numeric($stats)) {
+                    $directScores[] = max(0, min(60, (int) $stats));
+                } elseif (is_array($stats) && (int) ($stats['total'] ?? 0) > 0) {
+                    $correct += (int) ($stats['correct'] ?? 0);
+                    $total += (int) $stats['total'];
+                }
+            }
+            if ($total > 0) {
+                return (int) round(($correct / $total) * 60);
+            }
+            if ($directScores !== []) {
+                return (int) round(array_sum($directScores) / count($directScores));
+            }
+            foreach ($sectionStats as $stats) {
+                if (($score = $scoreFromStats($stats)) !== null) {
+                    return $score;
+                }
+            }
+            return null;
+        };
+
+        if ($isN2OrN1) {
+            $gengo = $scoreFromStats($sections['gengo_chishiki'] ?? $sections['moji_bunpou'] ?? []);
+            if ($gengo === null) {
+                $gengo = $combinedScore([
+                    $sections['moji_goi'] ?? [],
+                    $sections['bunpou'] ?? [],
+                ]);
+            }
+            $dokkai = $scoreFromStats($sections['dokkai'] ?? []);
+            $choukai = $scoreFromStats($sections['choukai'] ?? []);
+
+            return [
+                'gengo_chishiki' => $gengo ?? (int) ($result['skor_moji_goi'] ?? 0),
+                'dokkai'         => $dokkai ?? (int) ($result['skor_bunpou_dokkai'] ?? 0),
+                'choukai'        => $choukai ?? (int) ($result['skor_choukai'] ?? 0),
+            ];
+        }
+
+        return [
+            'gengo_chishiki' => (int) ($result['skor_moji_goi'] ?? 0),
+            'dokkai'         => (int) ($result['skor_bunpou_dokkai'] ?? 0),
+            'choukai'        => (int) ($result['skor_choukai'] ?? 0),
+        ];
     }
 
     public function getRecentResults(int $limit = 6, int $userId = 0): array

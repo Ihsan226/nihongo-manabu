@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Libraries\SswQuestionFetcher;
+use App\Libraries\DailyPracticeService;
+use App\Libraries\VideoLearningFetcher;
 use App\Models\GamificationModel;
 use App\Models\SswModel;
 use App\Models\UserModel;
@@ -23,6 +25,17 @@ class SswController extends BaseController
         $userId = (int) (session()->get('user_id') ?? 0);
         $sector = $this->normalizeSector($this->request->getGet('sektor') ?? 'jft_basic');
         $model  = new SswModel();
+        $practice = new DailyPracticeService();
+        $dailyLog = $userId > 0 ? $practice->getTodayLog($userId, 'ssw') : null;
+        if ($dailyLog !== null && $dailyLog['level_or_sector'] !== $sector) {
+            $dailyLog = null;
+        }
+        $videoFetcher = new VideoLearningFetcher();
+        $learningVideos = $videoFetcher->getVideos('ssw');
+        foreach ($learningVideos as &$video) {
+            $video['watched'] = $userId > 0 && $videoFetcher->wasWatched($userId, $video['id'], 'ssw');
+        }
+        unset($video);
 
         return view('ssw/index', [
             'sector'     => $sector,
@@ -31,6 +44,9 @@ class SswController extends BaseController
             'counts'     => $model->getSectorQuestionCounts($sector),
             'wrongCount' => $model->getWrongCount($userId, $sector),
             'recent'     => $model->getRecentResults($userId, 6, $sector),
+            'dailyLog'   => $dailyLog,
+            'dailyStreak'=> $userId > 0 ? $practice->getStreak($userId, 'ssw') : 0,
+            'learningVideos' => $learningVideos,
         ]);
     }
 
@@ -84,7 +100,7 @@ class SswController extends BaseController
             'sector'       => $sec,
             'sectorMeta'   => $model->getSectorMeta($sec),
             'regNumber'    => $regNo,
-            'totalMinutes' => 30,
+            'totalMinutes' => $model->getSectorMeta($sec)['total_minutes'],
             'questions'    => $questions,
         ]);
     }
@@ -250,9 +266,18 @@ class SswController extends BaseController
             $userName = (string) ($u['nama'] ?? 'Peserta Terdaftar');
         }
 
+        $rawRegistration = (string) ($result['registration_no'] ?? '');
+        if (!str_starts_with(strtoupper($rawRegistration), 'SIM-SSW-')) {
+            $result['registration_no'] = 'SIM-SSW-' . strtoupper($model->getSectorMeta($result['sector'])['code'])
+                . '-' . date('Ymd', strtotime((string) ($result['created_at'] ?? 'now')))
+                . '-' . str_pad((string) $result['id'], 6, '0', STR_PAD_LEFT);
+        }
+
+        $sectorMeta = $model->getSectorMeta($result['sector']);
         return view('ssw/evaluasi', [
             'result'     => $result,
-            'sectorMeta' => $model->getSectorMeta($result['sector']),
+            'sectorMeta' => $sectorMeta,
+            'componentPassingScores' => $sectorMeta['component_passing_scores'] ?? [],
             'userName'   => $userName !== '' ? $userName : 'Peserta Tamu',
         ]);
     }

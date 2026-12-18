@@ -10,11 +10,13 @@ $pageTitles = [
     'kanji'     => 'Kanji JLPT',
     'kosakata'  => 'Kosakata',
     'partikel'  => 'Partikel',
+    'tutor'     => 'Sensei AI',
     'jlpt'      => 'JLPT Hub',
     'ssw'       => 'SSW Tokutei Ginou',
     'kaiwa'     => 'Simulasi Kaiwa',
     'analyzer'  => 'Pemecah Kalimat',
     'rirekisho' => 'Rirekisho CV',
+    'loker'     => 'Peluang Kerja Jepang',
     'profil'    => 'Profil & Lencana',
     'login'     => 'Masuk Akun',
     'register'  => 'Daftar Akun',
@@ -67,11 +69,13 @@ try {
             </div>
             <a class="<?= $active === 'kosakata' ? 'active' : '' ?>" href="<?= site_url('kosakata') ?>">Kosakata</a>
             <a class="<?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>">Partikel</a>
+            <a class="<?= $active === 'tutor' ? 'active' : '' ?>" href="<?= site_url('tutor') ?>">Sensei AI</a>
             <a class="<?= $active === 'jlpt' ? 'active' : '' ?>" href="<?= site_url('jlpt') ?>">JLPT</a>
             <a class="<?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>">SSW</a>
             <a class="<?= $active === 'kaiwa' ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>">Kaiwa</a>
             <a class="<?= $active === 'analyzer' ? 'active' : '' ?>" href="<?= site_url('analyzer') ?>">Analyzer</a>
             <a class="<?= $active === 'rirekisho' ? 'active' : '' ?>" href="<?= site_url('rirekisho') ?>">Rirekisho</a>
+            <a class="<?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>">Loker</a>
             <?php if ($userId > 0): ?>
                 <a class="<?= $active === 'profil' ? 'active' : '' ?>" href="<?= site_url('profil') ?>">
                     👤 <?= esc(session()->get('user_name')) ?>
@@ -126,8 +130,16 @@ try {
                 <small>SSW</small>
             </a>
             <a class="sheet-tile <?= $active === 'kaiwa' ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>"><span>話</span><small>Kaiwa</small></a>
+            <a class="sheet-tile <?= $active === 'tutor' ? 'active' : '' ?>" href="<?= site_url('tutor') ?>">
+                <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8z"/></svg></span>
+                <small>Sensei AI</small>
+            </a>
             <a class="sheet-tile <?= $active === 'analyzer' ? 'active' : '' ?>" href="<?= site_url('analyzer') ?>"><span>析</span><small>Analyzer</small></a>
             <a class="sheet-tile <?= $active === 'rirekisho' ? 'active' : '' ?>" href="<?= site_url('rirekisho') ?>"><span>履</span><small>Rirekisho</small></a>
+            <a class="sheet-tile <?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>">
+                <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                <small>Loker</small>
+            </a>
             <?php if ($userId > 0): ?>
                 <a class="sheet-tile <?= $active === 'profil' ? 'active' : '' ?>" href="<?= site_url('profil') ?>"><span>👤</span><small>Profil</small></a>
                 <a class="sheet-tile" href="<?= site_url('logout') ?>"><span>🚪</span><small>Keluar</small></a>
@@ -137,6 +149,10 @@ try {
         </div>
     </div>
 </div>
+
+<?php if ($userId > 0): ?>
+    <?= view('partials/ai_tutor_widget', ['active' => $active]) ?>
+<?php endif; ?>
 
 <script>
 (function () {

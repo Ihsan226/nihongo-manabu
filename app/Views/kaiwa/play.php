@@ -18,6 +18,40 @@
             <p><?= esc($scenario['deskripsi']) ?></p>
         </div>
     </section>
+    <?php if (!empty($video)): ?>
+        <section class="jlpt-item-card" style="margin-bottom:16px;">
+            <div class="vocab-head" style="justify-content:space-between;">
+                <div>
+                    <p class="eyebrow">Video Referensi Skenario</p>
+                    <strong><?= esc($video['title']) ?></strong>
+                    <p><?= esc($video['channel']) ?> · <?= esc($video['duration']) ?></p>
+                </div>
+                <button type="button" class="button secondary" id="openReferenceVideo">Tonton Video Referensi</button>
+            </div>
+            <p><?= esc($video['summary']) ?></p>
+            <?php if ((int) (session()->get('user_id') ?? 0) > 0): ?>
+                <?php if ($video['watched']): ?><span class="romaji-pill">Sudah Ditonton</span><?php else: ?>
+                    <form method="post" action="<?= site_url('video-history/mark') ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="video_id" value="<?= esc($video['id']) ?>">
+                        <input type="hidden" name="context" value="kaiwa">
+                        <input type="hidden" name="return_to" value="kaiwa/<?= rawurlencode($scenario['slug']) ?>">
+                        <button class="button secondary" type="submit">Sudah Ditonton</button>
+                    </form>
+                <?php endif; ?>
+            <?php else: ?><a class="button secondary" href="<?= site_url('login') ?>">Masuk untuk menyimpan riwayat</a><?php endif; ?>
+        </section>
+        <dialog id="referenceVideoModal" aria-label="Video referensi Kaiwa">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;">
+                <strong><?= esc($video['title']) ?></strong>
+                <button type="button" class="button secondary" id="closeReferenceVideo">Tutup</button>
+            </div>
+            <div style="aspect-ratio:16/9;">
+                <iframe id="referenceVideoFrame" title="<?= esc($video['title']) ?>" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>
+            </div>
+            <p>Amati intonasi, ekspresi, dan ojigi sebagai referensi budaya komunikasi.</p>
+        </dialog>
+    <?php endif; ?>
 
     <div class="vocab-toolbar">
         <label class="vocab-toggle">
@@ -42,7 +76,7 @@
             <div class="kaiwa-options" id="kaiwaOptions"></div>
             <div class="quiz-feedback" id="kaiwaFeedback" hidden></div>
             <div style="margin-top:12px; text-align:right;">
-                <button type="button" class="button primary" id="kaiwaNextBtn" hidden>Lanjut ke Giliran Berikutnya →</button>
+                <button type="button" class="button primary" id="kaiwaNextBtn" hidden disabled style="display:none;">Lanjut ke Giliran Berikutnya →</button>
             </div>
         </div>
 
@@ -61,13 +95,32 @@
     </div>
 </main>
 
+<?php if (!empty($video)): ?>
+<script>
+(() => {
+    const modal = document.getElementById('referenceVideoModal');
+    const frame = document.getElementById('referenceVideoFrame');
+    const open = document.getElementById('openReferenceVideo');
+    const close = document.getElementById('closeReferenceVideo');
+    open.addEventListener('click', () => {
+        frame.src = 'https://www.youtube-nocookie.com/embed/<?= esc($video['id']) ?>?autoplay=1&playsinline=1';
+        modal.showModal();
+    });
+    const stop = () => { frame.removeAttribute('src'); modal.close(); };
+    close.addEventListener('click', stop);
+    modal.addEventListener('cancel', () => { frame.removeAttribute('src'); });
+    modal.addEventListener('close', () => { frame.removeAttribute('src'); });
+    modal.addEventListener('click', event => { if (event.target === modal) stop(); });
+})();
+</script>
+<?php endif; ?>
 <script>
 window.kaiwaConfig = <?= json_encode([
     'turns' => $scenario['turns'],
     'activityUrl' => site_url('api/user/activity'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= base_url('assets/js/speech-checker.js') ?>"></script>
-<script src="<?= base_url('assets/js/kaiwa.js') ?>"></script>
+<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '1' ?>"></script>
+<script src="<?= base_url('assets/js/kaiwa.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/kaiwa.js') ?: '2' ?>"></script>
 </body>
 </html>

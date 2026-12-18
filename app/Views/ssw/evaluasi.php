@@ -2,6 +2,7 @@
 $isResmi = ($result['exam_mode'] ?? '') === 'resmi';
 $isDisqualified = str_contains((string) ($result['status'] ?? ''), 'DISKUALIFIKASI');
 $regNo = (string) ($result['registration_no'] ?? ('SSW-' . $result['id']));
+$gpsCoords = trim((string) ($result['gps_coords'] ?? ''));
 $verifyCode = strtoupper(substr(hash('sha256', $regNo . '|' . ($result['created_at'] ?? '') . '|' . $result['total_score']), 0, 12));
 $secScores = $result['section_scores'] ?? [];
 ?>
@@ -35,13 +36,13 @@ $secScores = $result['section_scores'] ?? [];
     <?php if ($isResmi): ?>
         <div class="cert-actions-bar no-print">
             <div>
-                <strong>Pratinjau Sertifikat Resmi SSW (<?= esc($sectorMeta['code']) ?>)</strong>
+                <strong>Pratinjau Sertifikat Simulasi Standar Resmi SSW (<?= esc($sectorMeta['code']) ?>)</strong>
                 <small style="display:block; color:var(--muted);">Format cetak 1 halaman A4 Portrait presisi (tanpa navbar &amp; pembahasan soal).</small>
             </div>
             <button type="button" class="button primary" onclick="window.print()">Cetak / Simpan Sertifikat (PDF)</button>
         </div>
 
-        <section id="officialSswCertificate" class="jlpt-cert-sheet" aria-label="Sertifikat Resmi SSW">
+        <section id="officialSswCertificate" class="jlpt-cert-sheet" aria-label="Sertifikat Simulasi Standar Resmi SSW">
             <div class="jlpt-cert-inner">
                 <div class="jlpt-cert-watermark" aria-hidden="true">特定技能評価試験</div>
 
@@ -77,7 +78,7 @@ $secScores = $result['section_scores'] ?? [];
                                 <?php endif; ?>
                             </td>
                             <th>監督認証 / Proctoring</th>
-                            <td><?= $isDisqualified ? esc($result['status']) : ('Verified (Kamera Aktif' . ($result['gps_coords'] ? ' & GPS ' . esc($result['gps_coords']) : '') . ')') ?></td>
+                            <td><?= $isDisqualified ? esc($result['status']) : ('Verified (Kamera Aktif & GPS ' . ($gpsCoords !== '' ? esc($gpsCoords) : 'Tercatat') . ')') ?></td>
                         </tr>
                     </tbody>
                 </table>
@@ -89,6 +90,7 @@ $secScores = $result['section_scores'] ?? [];
                             <th>Bagian Ujian (Scoring Section)</th>
                             <th>Jawaban Benar</th>
                             <th>Persentase</th>
+                            <th>Ambang Komponen</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -97,14 +99,17 @@ $secScores = $result['section_scores'] ?? [];
                                 <td><?= esc(strtoupper(str_replace('_', ' ', (string) $secKey))) ?></td>
                                 <td class="num-cell"><?= esc($st['correct'] ?? 0) ?> / <?= esc($st['total'] ?? 0) ?></td>
                                 <td class="num-cell"><?= esc($st['percent'] ?? 0) ?>%</td>
+                                <td class="num-cell">
+                                    <?= isset($componentPassingScores[$secKey]) ? '≥ ' . esc($componentPassingScores[$secKey]) . '%' : '—' ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
                     <tfoot>
                         <tr>
-                            <th>Total Skor Resmi (<?= $result['sector'] === 'jft_basic' ? 'Skala 10–250' : 'Skala 0–100' ?>)</th>
+                            <th colspan="2">Total Skor Simulasi (<?= $result['sector'] === 'jft_basic' ? 'Skala 10–250' : 'Skala 0–100' ?>)</th>
                             <th class="num-cell total-num"><?= esc($result['total_score']) ?> / <?= esc($result['max_score']) ?></th>
-                            <th class="num-cell">Ambang Lulus: ≥ <?= esc($result['passing_score']) ?></th>
+                            <th class="num-cell">Ambang Total: ≥ <?= esc($result['passing_score']) ?></th>
                         </tr>
                     </tfoot>
                 </table>
@@ -132,7 +137,7 @@ $secScores = $result['section_scores'] ?? [];
 
     <section class="eval-hero no-print">
         <div>
-            <p class="eyebrow">Hasil <?= $isResmi ? 'Ujian Resmi CBT' : 'Simulasi' ?> SSW · <?= esc($sectorMeta['title']) ?></p>
+            <p class="eyebrow">Hasil <?= $isResmi ? 'Simulasi Standar Resmi CBT' : 'Simulasi Santai' ?> SSW · <?= esc($sectorMeta['title']) ?></p>
             <div class="eval-score"><?= esc($result['total_score']) ?> <span style="font-size:1.3rem; color:var(--muted);">/ <?= esc($result['max_score']) ?></span></div>
             <p style="margin:8px 0 0; color:var(--muted);">
                 Ambang lulus: <strong><?= esc($result['passing_score']) ?> / <?= esc($result['max_score']) ?></strong> ·

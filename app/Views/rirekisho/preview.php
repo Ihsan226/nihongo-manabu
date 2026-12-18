@@ -37,13 +37,15 @@ $genderJp = ($r['jenis_kelamin'] ?? 'Laki-laki') === 'Perempuan' ? '女' : '男'
         .jis-box-text { height:55mm; vertical-align:top !important; white-space:pre-line; line-height:1.6; }
         @page { size:A4 portrait; margin:10mm; }
         @media print {
-            html, body { background:#fff !important; margin:0; padding:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-            .no-print { display:none !important; }
+            html, body { background:#fff !important; margin:0 !important; padding:0 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+            .no-print, .site-header, .mobile-bottom-nav, .mobile-top-status, .bottom-sheet-backdrop { display:none !important; }
             .jis-page {
-                border:0; box-shadow:none; margin:0 auto; page-break-after:always;
-                width:100%; max-width:190mm; min-height:auto; padding:0;
+                display:block !important; visibility:visible !important;
+                border:0 !important; box-shadow:none !important; margin:0 auto !important;
+                page-break-after:always; break-after:page;
+                width:100% !important; max-width:190mm !important; min-height:auto !important; padding:0 !important;
             }
-            .jis-page:last-child { page-break-after:auto; }
+            .jis-page:last-child { page-break-after:auto; break-after:auto; }
             .jis-table th, .jis-table td { border:1px solid #111 !important; }
         }
     </style>
@@ -54,8 +56,8 @@ $genderJp = ($r['jenis_kelamin'] ?? 'Laki-laki') === 'Perempuan' ? '女' : '男'
 </div>
 
 <div class="jis-toolbar no-print">
-    <a class="back-link" href="<?= site_url('rirekisho') ?>" style="margin:0;">← Kembali ke Editor</a>
-    <button type="button" class="button primary" onclick="window.print()">🖨️ Cetak / Simpan PDF (Standar JIS)</button>
+    <a class="back-link" href="<?= site_url('rirekisho?edit=' . ($r['id'] ?? '')) ?>" style="margin:0;">← Kembali ke Editor</a>
+    <button type="button" class="button primary" onclick="window.print()">Cetak / Simpan PDF (Standar JIS)</button>
 </div>
 
 <!-- HALAMAN 1: BIODATA & GAKUREKI/SHOKUREKI -->

@@ -15,7 +15,7 @@
         <div>
             <p class="eyebrow">Review Mistake · Bank Jawaban Salah SSW</p>
             <h1>Latih Ulang Soal Salah</h1>
-            <p>Soal yang dijawab salah pada Simulasi atau Ujian Resmi tersimpan otomatis di akun Anda untuk dipelajari ulang.</p>
+            <p>Soal yang dijawab salah pada Simulasi Santai atau Simulasi Standar Resmi tersimpan otomatis di akun Anda untuk dipelajari ulang.</p>
         </div>
     </section>
 

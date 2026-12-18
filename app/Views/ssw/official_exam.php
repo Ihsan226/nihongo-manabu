@@ -1,22 +1,32 @@
 <?php
 $timers = $sectorMeta['session_timers'] ?? ['sesi_1' => 30, 'sesi_2' => 30];
+$isSharedTimer = !empty($sectorMeta['shared_timer']);
+$totalMinutes = (int) ($sectorMeta['total_minutes'] ?? 60);
+$isJft = ($sector === 'jft_basic');
 $sessionKeys = array_keys($packet);
 $totalSessions = count($sessionKeys);
 $totalSoal = 0;
 foreach ($packet as $list) {
     $totalSoal += count($list);
 }
-$sessionLabels = $sector === 'jft_basic'
-    ? [
+if ($isJft) {
+    $sessionLabels = [
         'sesi_1' => '1. Moji to Goi',
         'sesi_2' => '2. Kaiwa to Hyougen',
         'sesi_3' => '3. Choukai',
         'sesi_4' => '4. Dokkai',
-    ]
-    : [
+    ];
+} elseif ($sector === 'kaigo') {
+    $sessionLabels = [
+        'sesi_1' => '1. Keterampilan Kaigo',
+        'sesi_2' => '2. Kaigo Nihongo',
+    ];
+} else {
+    $sessionLabels = [
         'sesi_1' => '1. Pengetahuan Teknis & K3',
         'sesi_2' => '2. Analisis Situasi & Studi Kasus',
     ];
+}
 ?>
 <!doctype html>
 <html lang="id">
@@ -147,8 +157,8 @@ $sessionLabels = $sector === 'jft_basic'
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                     </div>
                     <div>
-                        <strong>Tata Tertib Pengawasan Ujian CBT Resmi SSW</strong>
-                        <p>Peserta dilarang berpindah tab browser, meminimalkan aplikasi, keluar dari mode layar penuh, atau menonaktifkan kamera selama ujian berlangsung. Pelanggaran akan membatalkan ujian secara otomatis dengan skor 0.</p>
+                        <strong>Tata Tertib Simulasi Standar Resmi (CBT Mock Exam)</strong>
+                        <p>Ini simulasi internal Nihongo Manabu, bukan ujian negara atau sertifikat resmi. Peserta dilarang berpindah tab browser, meminimalkan aplikasi, keluar dari mode layar penuh, atau menonaktifkan kamera selama simulasi; pelanggaran membatalkan percobaan dengan skor 0.</p>
                     </div>
                 </div>
             </div>
@@ -177,7 +187,7 @@ $sessionLabels = $sector === 'jft_basic'
         <div class="exam-session-pills">
             <?php foreach ($sessionKeys as $sIdx => $sKey): ?>
                 <span class="exam-session-pill <?= $sIdx === 0 ? 'active' : '' ?>" id="pillSesi<?= $sIdx + 1 ?>">
-                    <?= esc($sessionLabels[$sKey] ?? ('Sesi ' . ($sIdx + 1))) ?> (<?= esc($timers[$sKey] ?? 15) ?>m)
+                    <?= esc($sessionLabels[$sKey] ?? ('Sesi ' . ($sIdx + 1))) ?><?= !$isSharedTimer ? ' (' . esc($timers[$sKey] ?? 30) . 'm)' : '' ?>
                 </span>
             <?php endforeach; ?>
         </div>
@@ -205,7 +215,11 @@ $sessionLabels = $sector === 'jft_basic'
                     <section id="secPanel<?= $secNum ?>" class="session-panel" style="<?= $secNum > 1 ? 'display:none;' : '' ?>">
                         <div class="jlpt-item-card" style="margin-bottom:16px; border-left:4px solid #C84337;">
                             <h2 style="margin:0 0 4px;"><?= esc($sessionLabels[$sKey] ?? ('Sesi ' . $secNum)) ?></h2>
-                            <p style="margin:0; color:var(--muted);"><?= count($qList) ?> soal · Waktu sesi: <?= esc($timers[$sKey] ?? 15) ?> menit.</p>
+                            <?php if ($isSharedTimer): ?>
+                                <p style="margin:0; color:var(--muted);"><?= count($qList) ?> soal · Shared CBT Timer (Total <?= $totalMinutes ?> menit untuk seluruh bagian).</p>
+                            <?php else: ?>
+                                <p style="margin:0; color:var(--muted);"><?= count($qList) ?> soal · Waktu komponen: <?= esc($timers[$sKey] ?? 30) ?> menit.</p>
+                            <?php endif; ?>
                         </div>
 
                         <?php foreach ($qList as $qIdx => $q): ?>
@@ -240,16 +254,37 @@ $sessionLabels = $sector === 'jft_basic'
                             </article>
                         <?php endforeach; ?>
 
-                        <div style="text-align:right; margin-top:18px;">
-                            <?php if ($secNum < $totalSessions): ?>
-                                <button type="button" class="button primary" onclick="advanceSection(<?= $secNum + 1 ?>)">
-                                    Kumpulkan Sesi <?= $secNum ?> &amp; Lanjut ke Sesi <?= $secNum + 1 ?> →
-                                </button>
-                            <?php else: ?>
-                                <button type="button" class="button primary" onclick="finishOfficialExam()">
-                                    Selesai &amp; Kumpulkan Ujian Resmi SSW
-                                </button>
-                            <?php endif; ?>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:18px;">
+                            <div>
+                                <?php if ($isJft && $secNum === 2): ?>
+                                    <button type="button" class="button secondary" onclick="switchSharedSection(1)">← Kembali ke Bagian 1</button>
+                                <?php elseif ($isSharedTimer && !$isJft && $secNum === 2): ?>
+                                    <button type="button" class="button secondary" onclick="switchSharedSection(1)">← Kembali ke Sesi 1</button>
+                                <?php endif; ?>
+                            </div>
+                            <div>
+                                <?php if ($isJft && $secNum === 1): ?>
+                                    <button type="button" class="button primary" onclick="switchSharedSection(2)">
+                                        Lanjut ke Bagian 2: Kaiwa to Hyougen →
+                                    </button>
+                                <?php elseif ($isJft && $secNum === 2): ?>
+                                    <button type="button" class="button primary" onclick="advanceSection(3, 'Kunci Bagian 1–2 & Masuk Bagian 3 (Choukai)?', 'Setelah masuk Bagian 3 (Choukai), Anda tidak dapat kembali ke Bagian 1 & 2.')">
+                                        Kunci Bagian 1–2 &amp; Masuk Bagian 3: Choukai →
+                                    </button>
+                                <?php elseif ($isSharedTimer && !$isJft && $secNum === 1 && $totalSessions > 1): ?>
+                                    <button type="button" class="button primary" onclick="switchSharedSection(2)">
+                                        Lanjut ke Sesi 2 →
+                                    </button>
+                                <?php elseif ($secNum < $totalSessions): ?>
+                                    <button type="button" class="button primary" onclick="advanceSection(<?= $secNum + 1 ?>)">
+                                        Kumpulkan <?= $sector === 'kaigo' ? 'Komponen' : 'Sesi' ?> <?= $secNum ?> &amp; Lanjut →
+                                    </button>
+                                <?php else: ?>
+                                    <button type="button" class="button primary" onclick="finishOfficialExam()">
+                                        Selesai &amp; Kumpulkan Simulasi SSW
+                                    </button>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     </section>
                 <?php endforeach; ?>
@@ -267,7 +302,15 @@ $sessionLabels = $sector === 'jft_basic'
                         <?php endforeach; ?>
                     </div>
                 <?php endforeach; ?>
-                <p style="font-size:0.78rem; color:var(--muted); margin:8px 0 0;">Setelah berpindah sesi, Anda tidak dapat kembali ke sesi sebelumnya.</p>
+                <p style="font-size:0.78rem; color:var(--muted); margin:8px 0 0;">
+                    <?php if ($isJft): ?>
+                        Bagian 1 &amp; 2 dapat berpindah bebas. Setelah masuk Bagian 3 (Choukai), Bagian 1–2 terkunci.
+                    <?php elseif ($isSharedTimer): ?>
+                        Sesi 1 &amp; 2 menggunakan 1 timer bersama dan dapat berpindah bebas.
+                    <?php else: ?>
+                        Setelah berpindah komponen, Anda tidak dapat kembali ke komponen sebelumnya.
+                    <?php endif; ?>
+                </p>
             </aside>
         </div>
     </form>
@@ -290,9 +333,11 @@ $sessionLabels = $sector === 'jft_basic'
     const DISQUALIFY_URL = <?= json_encode(site_url('ssw/' . $sector . '/disqualify')) ?>;
     const HOME_URL = <?= json_encode(site_url('/')) ?>;
     const TOTAL_SESSIONS = <?= (int) $totalSessions ?>;
+    const IS_SHARED_TIMER = <?= $isSharedTimer ? 'true' : 'false' ?>;
+    const TOTAL_SHARED_MINUTES = <?= (int) $totalMinutes ?>;
     const SESSION_MINUTES = {
         <?php foreach ($sessionKeys as $sIdx => $sKey): ?>
-        <?= $sIdx + 1 ?>: <?= (int) ($timers[$sKey] ?? 15) ?>,
+        <?= $sIdx + 1 ?>: <?= (int) ($timers[$sKey] ?? 30) ?>,
         <?php endforeach; ?>
     };
 
@@ -306,7 +351,7 @@ $sessionLabels = $sector === 'jft_basic'
     let isSubmittingFinal = false;
     let examDisqualified = false;
     let currentSection = 1;
-    let sectionRemainingSec = SESSION_MINUTES[1] * 60;
+    let sectionRemainingSec = (IS_SHARED_TIMER ? TOTAL_SHARED_MINUTES : SESSION_MINUTES[1]) * 60;
     let totalElapsedSec = 0;
     let timerInterval = null;
 
@@ -476,7 +521,10 @@ $sessionLabels = $sector === 'jft_basic'
 
     function startSectionTimer(secNum) {
         currentSection = secNum;
-        sectionRemainingSec = SESSION_MINUTES[secNum] * 60;
+        if (IS_SHARED_TIMER && timerInterval) {
+            return;
+        }
+        sectionRemainingSec = (IS_SHARED_TIMER ? TOTAL_SHARED_MINUTES : SESSION_MINUTES[secNum]) * 60;
         const timerEl = document.getElementById('sectionTimer');
         timerEl.textContent = formatTime(sectionRemainingSec);
         timerEl.classList.remove('warn');
@@ -489,8 +537,11 @@ $sessionLabels = $sector === 'jft_basic'
             if (sectionRemainingSec <= 60) timerEl.classList.add('warn');
             if (sectionRemainingSec <= 0) {
                 clearInterval(timerInterval);
-                if (currentSection < TOTAL_SESSIONS) executeAdvanceSection(currentSection + 1);
-                else executeFinishExam();
+                if (!IS_SHARED_TIMER && currentSection < TOTAL_SESSIONS) {
+                    executeAdvanceSection(currentSection + 1);
+                } else {
+                    executeFinishExam();
+                }
             }
         }, 1000);
     }
@@ -504,6 +555,19 @@ $sessionLabels = $sector === 'jft_basic'
         document.getElementById('confirmModalCancel').onclick = () => { modal.style.display = 'none'; };
     }
 
+    window.switchSharedSection = (targetSec) => {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        document.getElementById('secPanel' + currentSection).style.display = 'none';
+        document.getElementById('navGrid' + currentSection).style.display = 'none';
+        document.getElementById('pillSesi' + currentSection).classList.remove('active');
+        document.getElementById('secPanel' + targetSec).style.display = 'block';
+        document.getElementById('navGrid' + targetSec).style.display = 'grid';
+        document.getElementById('pillSesi' + targetSec).classList.add('active');
+        document.getElementById('navPanelTitle').textContent = 'Navigasi Sesi ' + targetSec;
+        currentSection = targetSec;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     function executeAdvanceSection(nextSec) {
         isTransitioningSession = true;
         if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -511,6 +575,10 @@ $sessionLabels = $sector === 'jft_basic'
         document.getElementById('navGrid' + currentSection).style.display = 'none';
         document.getElementById('pillSesi' + currentSection).classList.remove('active');
         document.getElementById('pillSesi' + currentSection).classList.add('done');
+        if (IS_SHARED_TIMER && nextSec === 3) {
+            const p1 = document.getElementById('pillSesi1');
+            if (p1) { p1.classList.remove('active'); p1.classList.add('done'); }
+        }
         document.getElementById('secPanel' + nextSec).style.display = 'block';
         document.getElementById('navGrid' + nextSec).style.display = 'grid';
         document.getElementById('pillSesi' + nextSec).classList.add('active');
@@ -520,9 +588,9 @@ $sessionLabels = $sector === 'jft_basic'
         setTimeout(() => { isTransitioningSession = false; }, 600);
     }
 
-    window.advanceSection = (nextSec) => openInlineConfirm(
-        `Kumpulkan Sesi ${currentSection}?`,
-        `Anda akan masuk ke Sesi ${nextSec}. Sesi sebelumnya akan dikunci.`,
+    window.advanceSection = (nextSec, customTitle, customBody) => openInlineConfirm(
+        customTitle || `Kumpulkan Sesi ${currentSection}?`,
+        customBody || `Anda akan masuk ke Sesi ${nextSec}. Sesi sebelumnya akan dikunci.`,
         () => executeAdvanceSection(nextSec)
     );
 
@@ -539,7 +607,7 @@ $sessionLabels = $sector === 'jft_basic'
     }
 
     window.finishOfficialExam = () => openInlineConfirm(
-        'Selesaikan Ujian Resmi SSW?',
+        'Selesaikan Simulasi Standar Resmi SSW?',
         'Seluruh jawaban akan dikumpulkan dan dinilai sesuai standar resmi SSW.',
         executeFinishExam
     );

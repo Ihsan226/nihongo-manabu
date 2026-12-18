@@ -6,8 +6,11 @@ Aplikasi latihan bahasa Jepang dasar berbasis PHP, CodeIgniter 4, MySQL, dan Jav
 
 1. Aktifkan Apache dan MySQL dari XAMPP.
 2. Impor `database-nihongo-manabu.sql` melalui phpMyAdmin.
-3. Jalankan `php spark serve`.
-4. Buka `http://localhost:8080`.
+3. Jalankan `php spark migrate` untuk membuat tabel fitur dan pembaruan skema.
+4. (Opsional) Atur `YOUTUBE_DATA_API_KEY` di `.env` agar video dicari dan disegarkan melalui YouTube Data API v3. Tanpa key, aplikasi memakai daftar video kurasi dan cache lokal.
+5. (Opsional) Atur `GEMINI_API_KEY` di `.env` untuk mengaktifkan Sensei AI. Endpoint dapat diganti melalui `GEMINI_API_URL`; jika key belum tersedia atau layanan tidak dapat dijangkau, tutor menampilkan respons bantuan dasar.
+6. Jalankan `php spark serve`.
+7. Buka `http://localhost:8080`.
 
 ## Halaman yang tersedia
 
@@ -17,6 +20,12 @@ Aplikasi latihan bahasa Jepang dasar berbasis PHP, CodeIgniter 4, MySQL, dan Jav
 - `/kanji` — grid Kanji dasar dengan detail, goresan, dan progres
 - `/kosakata` — daftar kosakata per tema dan mode flashcard
 - `/partikel` — materi fungsi partikel dengan pola dan contoh kalimat
+- `/tutor` — chat Sensei AI dengan riwayat percakapan privat per akun
+- `/kaiwa` — simulasi percakapan harian dan wawancara dengan video referensi
+- `/jlpt` — persiapan, Bank Soal, dan Latihan Harian JLPT N5–N1
+- `/ssw` — persiapan, Bank Soal, dan Latihan Harian JFT-Basic/SSW
+
+Bank Soal, Latihan Harian, dan Sensei AI memerlukan akun. Riwayat tutor terpisah per pengguna. Video dapat diputar tanpa key API; progres tonton tersimpan setelah masuk.
 
 ## What is CodeIgniter?
 

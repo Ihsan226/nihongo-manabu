@@ -13,7 +13,7 @@
         <div>
             <p class="eyebrow">Specified Skilled Worker · 特定技能評価試験</p>
             <h1>Pusat Persiapan &amp; Ujian SSW</h1>
-            <p>Pilih jalur <strong>JFT-Basic</strong> atau <strong>5 Sektor Keterampilan SSW</strong> untuk mempelajari glosarium lapangan, latihan per bagian, simulasi santai, hingga Ujian Resmi CBT Proctored.</p>
+            <p>Pilih jalur <strong>JFT-Basic</strong> atau <strong>5 Sektor Keterampilan SSW</strong> untuk mempelajari glosarium lapangan, latihan per bagian, simulasi santai, hingga Simulasi Standar Resmi CBT.</p>
         </div>
         <a class="button secondary" href="<?= site_url('ssw/bank-salah?sektor=' . $sector) ?>">
             Bank Jawaban Salah (<?= esc($wrongCount) ?>)
@@ -39,10 +39,27 @@
                 <?php foreach ($sectorMeta['sessions_desc'] as $sd): ?>
                     <span class="badge-category"><?= esc($sd) ?></span>
                 <?php endforeach; ?>
-                <span class="romaji-pill">Ambang Lulus: <?= esc($sectorMeta['passing_score']) ?> / <?= esc($sectorMeta['max_score']) ?></span>
+                <span class="romaji-pill"><?= esc($sectorMeta['passing_label']) ?></span>
             </div>
         </div>
         <a class="button primary" href="<?= site_url('ssw/' . $sector . '/ujian') ?>">Mulai Simulasi Standar Resmi</a>
+    </section>
+
+    <section class="jlpt-rules-banner" style="margin-top:16px;">
+        <div>
+            <p class="eyebrow">Daily Drill · 10 Soal · ~5 Menit</p>
+            <strong>Latihan Harian <?= esc($sectorMeta['code']) ?> · Streak <?= esc($dailyStreak) ?> Hari Berturut-turut</strong>
+            <?php if ($dailyLog !== null): ?>
+                <p style="margin:6px 0 0;">Skor hari ini: <?= esc($dailyLog['score']) ?> / <?= esc($dailyLog['total_questions']) ?></p>
+            <?php else: ?>
+                <p style="margin:6px 0 0;">Soal campuran khusus sektor aktif, diacak untuk akun dan tanggal hari ini.</p>
+            <?php endif; ?>
+        </div>
+        <?php if ((int) (session()->get('user_id') ?? 0) > 0): ?>
+            <a class="button primary" href="<?= site_url('ssw/latihan-harian?sektor=' . $sector . ($dailyLog !== null ? '&ulang=1' : '')) ?>"><?= $dailyLog !== null ? 'Kerjakan Lagi' : 'Mulai Latihan Harian' ?></a>
+        <?php else: ?>
+            <a class="button primary" href="<?= site_url('login') ?>">Masuk untuk mulai</a>
+        <?php endif; ?>
     </section>
 
     <!-- MODUL PEMBELAJARAN & DUA JENIS UJIAN -->
@@ -133,10 +150,21 @@
             </div>
         </a>
 
+        <a class="jlpt-module-card" href="<?= site_url('ssw/bank-soal?sektor=' . $sector) ?>">
+            <div class="jlpt-module-top">
+                <span class="jlpt-module-icon">問</span>
+                <span class="badge-category">Lokal + API</span>
+            </div>
+            <div>
+                <h3>Bank Soal SSW</h3>
+                <p>Filter JFT-Basic dan sektor FOOD, GAISHOKU, KAIGO, MANUF, serta AGRI.</p>
+            </div>
+        </a>
+
         <a class="jlpt-module-card" href="<?= site_url('ssw/' . $sector . '/simulasi') ?>">
             <div class="jlpt-module-top">
                 <span class="jlpt-module-icon">練</span>
-                <span class="badge-category">20 soal · 30 mnt</span>
+                <span class="badge-category">20 soal · <?= esc($sectorMeta['total_minutes']) ?> mnt</span>
             </div>
             <div>
                 <h3>4. Simulasi Ujian SSW (Santai)</h3>
@@ -147,25 +175,56 @@
         <a class="jlpt-module-card official" href="<?= site_url('ssw/' . $sector . '/ujian') ?>">
             <div class="jlpt-module-top">
                 <span class="jlpt-module-icon">試</span>
-                <span class="romaji-pill">Proctored CBT · <?= esc($sectorMeta['total_minutes']) ?> mnt</span>
+                <span class="romaji-pill">Proctored CBT · <?= esc($sectorMeta['total_minutes']) ?> mnt<?= !empty($sectorMeta['shared_timer']) ? ' (Shared Timer)' : ' (2 Komponen)' ?></span>
             </div>
             <div>
                 <h3>5. Simulasi Standar Resmi (Proctored CBT Mock Exam)</h3>
-                <p>Simulasi berformat CBT resmi dengan Kamera, GPS, Fullscreen, skor <?= $sector === 'jft_basic' ? '10–250' : '0–100' ?> &amp; Laporan Hasil A4.</p>
+                <?php if ($sector === 'jft_basic'): ?>
+                    <p>Simulasi CBT Mock (60 mnt · 4 Bagian Shared Timer: Moji to Goi, Kaiwa to Hyougen, Choukai, Dokkai), bukan ujian negara; dengan Kamera, GPS, Fullscreen, skor 10–250 &amp; Laporan Hasil A4.</p>
+                <?php elseif ($sector === 'kaigo'): ?>
+                    <p>Simulasi CBT Mock 2 Komponen (Keterampilan Kaigo 60 mnt + Kaigo Nihongo 30 mnt; <?= esc($sectorMeta['passing_label']) ?>), bukan ujian negara; dengan Kamera, GPS, Fullscreen &amp; Laporan Hasil A4.</p>
+                <?php else: ?>
+                    <p>Simulasi CBT Mock (Total <?= esc($sectorMeta['total_minutes']) ?> mnt<?= !empty($sectorMeta['shared_timer']) ? ' Shared Timer' : ' dalam 2 komponen' ?>; <?= esc($sectorMeta['passing_label']) ?>), bukan ujian negara; dengan Kamera, GPS, Fullscreen &amp; Laporan Hasil A4.</p>
+                <?php endif; ?>
             </div>
         </a>
     </section>
 
     <section class="jlpt-item-card">
+        <p class="eyebrow">Video Referensi JLPT &amp; SSW</p>
+        <div class="jlpt-module-grid">
+            <?php foreach ($learningVideos as $video): ?>
+                <article class="jlpt-module-card">
+                    <div style="aspect-ratio:16/9; overflow:hidden; border-radius:12px;">
+                        <iframe src="https://www.youtube-nocookie.com/embed/<?= esc($video['id']) ?>?playsinline=1" title="<?= esc($video['title']) ?>" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>
+                    </div>
+                    <h3><?= esc($video['title']) ?></h3>
+                    <p><?= esc($video['channel']) ?> · <?= esc($video['duration']) ?></p>
+                    <p><?= esc($video['summary']) ?></p>
+                    <?php if ((int) (session()->get('user_id') ?? 0) > 0 && !$video['watched']): ?>
+                        <form method="post" action="<?= site_url('video-history/mark') ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="video_id" value="<?= esc($video['id']) ?>">
+                            <input type="hidden" name="context" value="ssw">
+                            <input type="hidden" name="return_to" value="ssw?sektor=<?= esc($sector) ?>">
+                            <button class="button secondary" type="submit">Sudah Ditonton</button>
+                        </form>
+                    <?php elseif (!empty($video['watched'])): ?><span class="romaji-pill">Sudah Ditonton</span><?php endif; ?>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <section class="jlpt-item-card">
         <h2 style="margin-top:0;">Riwayat Simulasi &amp; Ujian SSW Terakhir</h2>
         <?php if ($recent === []): ?>
-            <p style="color:var(--muted); margin:6px 0 0;">Belum ada riwayat ujian pada sektor ini. Mulai Simulasi atau Ujian Resmi di atas.</p>
+            <p style="color:var(--muted); margin:6px 0 0;">Belum ada riwayat ujian pada sektor ini. Mulai Simulasi Santai atau Simulasi Standar Resmi di atas.</p>
         <?php else: ?>
             <div class="vocab-list">
                 <?php foreach ($recent as $r): ?>
                     <div class="vocab-row" style="min-height:64px;">
                         <div>
-                            <strong><?= esc($r['registration_no']) ?> (<?= esc(ucfirst($r['exam_mode'])) ?>)</strong>
+                            <strong><?= esc($r['registration_no']) ?> (<?= ($r['exam_mode'] ?? '') === 'resmi' ? 'Simulasi Standar Resmi' : 'Simulasi Santai' ?>)</strong>
                             <small><?= esc($r['created_at']) ?></small>
                         </div>
                         <div>

@@ -13,9 +13,20 @@ $routes->get('kosakata/kategori/(:segment)', 'VocabularyController::byCategory/$
 $routes->get('kosakata/flashcard', 'VocabularyController::flashcard');
 $routes->get('partikel', 'ParticleController::index');
 $routes->get('partikel/(:segment)', 'ParticleController::detail/$1');
+$routes->post('video-history/mark', 'LearningEnhancementController::markVideoWatched');
+
+// Sensei AI Tutor (riwayat chat per pengguna)
+$routes->get('tutor', 'AiTutorController::index', ['filter' => 'auth']);
+$routes->get('tutor/history', 'AiTutorController::history', ['filter' => 'auth']);
+$routes->post('tutor/chat', 'AiTutorController::send', ['filter' => 'auth']);
+$routes->post('tutor/history/delete', 'AiTutorController::deleteHistory', ['filter' => 'auth']);
 
 // Pusat Persiapan & Simulasi Ujian JLPT (N5 - N1)
 $routes->get('jlpt', 'JlptController::index');
+$routes->get('jlpt/bank-soal', 'DailyPracticeController::bankJlpt');
+$routes->post('jlpt/bank-soal/jawab', 'DailyPracticeController::answerBankJlpt');
+$routes->get('jlpt/latihan-harian', 'DailyPracticeController::jlpt');
+$routes->post('jlpt/latihan-harian/submit', 'DailyPracticeController::submitJlpt');
 $routes->get('jlpt/bank-salah', 'JlptController::bankSalah');
 $routes->post('jlpt/bank-salah/save', 'JlptController::saveMistake');
 $routes->post('jlpt/bank-salah/resolve', 'JlptController::resolveMistake');
@@ -31,6 +42,10 @@ $routes->post('jlpt/(:segment)/disqualify', 'JlptController::disqualifyUjian/$1'
 
 // Modul Ujian & Persiapan SSW (Tokutei Ginou)
 $routes->get('ssw', 'SswController::index');
+$routes->get('ssw/bank-soal', 'DailyPracticeController::bankSsw');
+$routes->post('ssw/bank-soal/jawab', 'DailyPracticeController::answerBankSsw');
+$routes->get('ssw/latihan-harian', 'DailyPracticeController::ssw');
+$routes->post('ssw/latihan-harian/submit', 'DailyPracticeController::submitSsw');
 $routes->get('ssw/bank-salah', 'SswController::bankSalah');
 $routes->post('ssw/bank-salah/resolve', 'SswController::resolveWrong');
 $routes->get('ssw/evaluasi/(:num)', 'SswController::evaluasi/$1');
@@ -70,3 +85,11 @@ $routes->post('profil/update', 'ProfileController::update', ['filter' => 'auth']
 $routes->get('rirekisho', 'RirekishoController::index', ['filter' => 'auth']);
 $routes->post('rirekisho/save', 'RirekishoController::save', ['filter' => 'auth']);
 $routes->get('rirekisho/preview', 'RirekishoController::preview', ['filter' => 'auth']);
+$routes->get('rirekisho/preview/(:num)', 'RirekishoController::preview/$1', ['filter' => 'auth']);
+$routes->post('rirekisho/delete/(:num)', 'RirekishoController::delete/$1', ['filter' => 'auth']);
+$routes->post('rirekisho/translate', 'RirekishoController::translate', ['filter' => 'auth']);
+
+// Peluang Kerja Jepang / Job Matcher (Informasi & Pencocokan Kompetensi)
+$routes->get('loker', 'LokerController::index');
+$routes->post('loker/save', 'LokerController::toggleSave');
+$routes->get('loker/refresh', 'LokerController::refresh');

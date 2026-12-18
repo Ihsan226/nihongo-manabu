@@ -20,9 +20,14 @@ class SswModel extends Model
             'max_score'     => 250,
             'passing_score' => 200,
             'total_minutes' => 60,
-            'session_timers'=> ['sesi_1' => 15, 'sesi_2' => 15, 'sesi_3' => 15, 'sesi_4' => 15],
-            'sessions_desc' => ['Moji to Goi (15 mnt)', 'Kaiwa to Hyougen (15 mnt)', 'Choukai (15 mnt)', 'Dokkai (15 mnt)'],
-            'desc'          => 'Standar kelulusan bahasa Jepang kerja (Level A2 CEFR · Skor 10–250, Lulus ≥ 200).',
+            'shared_timer'  => true,
+            'session_timers'=> ['sesi_1' => 60],
+            'sessions_desc' => [
+                'Total 60 Menit (4 Bagian · Shared CBT Timer)',
+                '1. Moji to Goi · 2. Kaiwa to Hyougen · 3. Choukai (audio simulasi maks. 2×) · 4. Dokkai',
+            ],
+            'passing_label' => 'Ambang JFT-Basic: 200 / 250',
+            'desc'          => 'Simulasi JFT-Basic CBT: sekitar 50 soal dalam 4 bagian, 60 menit, skor 10–250; ambang kelulusan 200 (A2).',
         ],
         'food_manufacturing' => [
             'slug'          => 'food_manufacturing',
@@ -32,10 +37,12 @@ class SswModel extends Model
             'exam_type'     => 'skill',
             'max_score'     => 100,
             'passing_score' => 65,
-            'total_minutes' => 60,
-            'session_timers'=> ['sesi_1' => 30, 'sesi_2' => 30],
-            'sessions_desc' => ['Pengetahuan Teknis & HACCP (30 mnt)', 'Studi Kasus & K3 Pabrik (30 mnt)'],
-            'desc'          => 'Sanitasi pabrik pangan, HACCP, suhu penyimpanan, pencegahan benda asing, dan K3 mesin.',
+            'total_minutes' => 70,
+            'shared_timer'  => true,
+            'session_timers'=> ['sesi_1' => 70, 'sesi_2' => 70],
+            'sessions_desc' => ['Total 70 Menit (timer simulasi bersama)', 'Pengetahuan: HACCP, kebersihan & K3', 'Praktik: kendali mutu dan proses produksi'],
+            'passing_label' => 'Ambang simulasi: ≥ 65% total',
+            'desc'          => 'Simulasi bidang pengolahan makanan: HACCP, sanitasi, proses produksi, mutu, dan K3. Ujian Prometric mencakup teori dan praktik; durasi 70 menit, ambang 65% total.',
         ],
         'food_service' => [
             'slug'          => 'food_service',
@@ -45,23 +52,32 @@ class SswModel extends Model
             'exam_type'     => 'skill',
             'max_score'     => 100,
             'passing_score' => 65,
-            'total_minutes' => 60,
-            'session_timers'=> ['sesi_1' => 30, 'sesi_2' => 30],
-            'sessions_desc' => ['Pelayanan Omotenashi & Sanitasi (30 mnt)', 'Studi Kasus Tamu & Alergi (30 mnt)'],
-            'desc'          => 'Pelayanan pelanggan Jepang (Omotenashi), alergen menu, penanganan komplain, dan higienitas dapur.',
+            'total_minutes' => 70,
+            'shared_timer'  => true,
+            'session_timers'=> ['sesi_1' => 70, 'sesi_2' => 70],
+            'sessions_desc' => ['Total 70 Menit (timer simulasi bersama)', 'Pengetahuan: higiene, persiapan, manajemen', 'Praktik: pelayanan dan analisis situasi'],
+            'passing_label' => 'Ambang simulasi: ≥ 65%',
+            'desc'          => 'Simulasi Food Service: higiene, persiapan makanan, layanan pelanggan, dan manajemen. Ujian Prometric berdurasi 70 menit; ambang simulasi 65%.',
         ],
         'kaigo' => [
             'slug'          => 'kaigo',
             'code'          => 'KAIGO',
             'title'         => 'Perawatan Lansia (Kaigo + Kaigo Nihongo)',
             'jp_title'      => '介護・介護日本語',
-            'exam_type'     => 'skill',
+            'exam_type'     => 'kaigo',
             'max_score'     => 100,
-            'passing_score' => 65,
-            'total_minutes' => 60,
-            'session_timers'=> ['sesi_1' => 30, 'sesi_2' => 30],
-            'sessions_desc' => ['Dasar Kaigo & Kaigo Nihongo (30 mnt)', 'Studi Kasus Demensia & Keselamatan (30 mnt)'],
-            'desc'          => 'Body mechanics, pencegahan jatuh & tersedak, etika privasi lansia, dan bahasa Jepang Kaigo.',
+            'passing_score' => 60,
+            'total_minutes' => 90,
+            'shared_timer'  => false,
+            'session_timers'=> ['sesi_1' => 60, 'sesi_2' => 30],
+            'component_passing_scores' => ['keterampilan_kaigo' => 60, 'kaigo_nihongo' => 73],
+            'sessions_desc' => [
+                'Komponen 1: Keterampilan Kaigo (60 mnt · ≥ 60%)',
+                'Komponen 2: Kaigo Nihongo (30 mnt · ≥ 73% sejak 1 Apr 2026)',
+                'Kaigo Nihongo: Kotoba · Kaiwa・Koe-kake · Bunshou',
+            ],
+            'passing_label' => 'Kaigo ≥60% · Kaigo Nihongo ≥73%',
+            'desc'          => 'Dua CBT terpisah: Keterampilan Kaigo 60 menit (45 soal, lulus ≥60%) dan Kaigo Nihongo 30 menit (15 soal Kotoba, Kaiwa・Koe-kake, Bunshou; lulus ≥73% sejak 1 April 2026).',
         ],
         'manufacturing' => [
             'slug'          => 'manufacturing',
@@ -71,10 +87,13 @@ class SswModel extends Model
             'exam_type'     => 'skill',
             'max_score'     => 100,
             'passing_score' => 65,
-            'total_minutes' => 60,
-            'session_timers'=> ['sesi_1' => 30, 'sesi_2' => 30],
-            'sessions_desc' => ['Pengetahuan Alat, 5S & Anzen Eisei (30 mnt)', 'Studi Kasus Kecelakaan & QC (30 mnt)'],
-            'desc'          => 'Keselamatan mesin CNC/Press, Yubisashi Koshou, LOTO, gambar teknik JIS, dan kontrol kualitas.',
+            'total_minutes' => 80,
+            'shared_timer'  => false,
+            'session_timers'=> ['sesi_1' => 40, 'sesi_2' => 40],
+            'component_passing_scores' => ['teori_k3' => 65, 'studi_kasus' => 60],
+            'sessions_desc' => ['Total 80 Menit', 'Ujian tertulis (40 mnt · ≥65%)', 'Ujian praktik (40 mnt · ≥60%)'],
+            'passing_label' => 'Tertulis ≥65% · Praktik ≥60%',
+            'desc'          => 'Ujian manufaktur SSW: 30 soal tertulis dan 10 praktik; 40 menit per komponen. Syarat lulus tertulis ≥65% dan praktik ≥60%.',
         ],
         'agriculture' => [
             'slug'          => 'agriculture',
@@ -83,11 +102,13 @@ class SswModel extends Model
             'jp_title'      => '農業',
             'exam_type'     => 'skill',
             'max_score'     => 100,
-            'passing_score' => 65,
+            'passing_score' => 60,
             'total_minutes' => 60,
-            'session_timers'=> ['sesi_1' => 30, 'sesi_2' => 30],
-            'sessions_desc' => ['Budidaya, Ternak & GAP (30 mnt)', 'Studi Kasus Pestisida & K3 Lahan (30 mnt)'],
-            'desc'          => 'Budidaya tanaman, biosekuriti peternakan, penggunaan pestisida aman, dan K3 alat pertanian.',
+            'shared_timer'  => true,
+            'session_timers'=> ['sesi_1' => 60, 'sesi_2' => 60],
+            'sessions_desc' => ['Total 60 Menit (±70 soal)', 'Budidaya & manajemen pertanian', 'Hama, alat, peternakan & bahasa lapangan'],
+            'passing_label' => 'Ambang simulasi: ≥ 60% (cut score resmi ditetapkan per tes)',
+            'desc'          => 'Ujian Pertanian SSW 1: CBT 60 menit dan sekitar 70 soal. Ambang simulasi memakai referensi 60%; cut score resmi ditentukan untuk tiap penyelenggaraan.',
         ],
     ];
 
@@ -146,6 +167,7 @@ class SswModel extends Model
         }
         $row['section_scores'] = json_decode((string) ($row['section_scores_json'] ?? '[]'), true) ?: [];
         $row['detail_list']    = json_decode((string) ($row['detail_json'] ?? '[]'), true) ?: [];
+        $row['is_passed'] = $this->getDisplayPassStatus($row);
         return $row;
     }
 
@@ -155,7 +177,33 @@ class SswModel extends Model
         if ($sector !== null && isset(self::SECTORS[$sector])) {
             $b->where('sector', $sector);
         }
-        return $b->orderBy('id', 'DESC')->limit($limit)->get()->getResultArray();
+        $rows = $b->orderBy('id', 'DESC')->limit($limit)->get()->getResultArray();
+        foreach ($rows as &$row) {
+            $row['section_scores'] = json_decode((string) ($row['section_scores_json'] ?? '[]'), true) ?: [];
+            $row['is_passed'] = $this->getDisplayPassStatus($row);
+        }
+        unset($row);
+        return $rows;
+    }
+
+    private function getDisplayPassStatus(array $result): int
+    {
+        if (str_contains((string) ($result['status'] ?? ''), 'DISKUALIFIKASI')) {
+            return 0;
+        }
+
+        $passed = (int) ($result['total_score'] ?? 0) >= (int) ($result['passing_score'] ?? 0);
+        $thresholds = self::SECTORS[$result['sector'] ?? '']['component_passing_scores'] ?? [];
+        $scores = $result['section_scores'] ?? [];
+        foreach ($thresholds as $component => $threshold) {
+            $sectionScore = $scores[$component] ?? null;
+            if (!is_array($sectionScore) || !isset($sectionScore['percent'])) {
+                return (int) ($result['is_passed'] ?? 0);
+            }
+            $passed = $passed && (int) $sectionScore['percent'] >= (int) $threshold;
+        }
+
+        return $passed ? 1 : 0;
     }
 
     public function addWrongAnswer(array $data): void

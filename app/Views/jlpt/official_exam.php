@@ -1,5 +1,7 @@
 <?php
-$timers = $rules['session_timers'] ?? ['sesi_1' => 20, 'sesi_2' => 40, 'sesi_3' => 30];
+$isTwoSessions = in_array($level, ['N2', 'N1'], true);
+$totalSessions = $isTwoSessions ? 2 : 3;
+$timers = $rules['session_timers'] ?? ($isTwoSessions ? ['sesi_1' => 105, 'sesi_2' => 50] : ['sesi_1' => 20, 'sesi_2' => 40, 'sesi_3' => 30]);
 $sesi1 = $packet['sesi_1'] ?? [];
 $sesi2 = $packet['sesi_2'] ?? [];
 $sesi3 = $packet['sesi_3'] ?? [];
@@ -75,7 +77,7 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
                         </tr>
                         <tr>
                             <th>Struktur Ujian</th>
-                            <td><strong>3 Sesi Bertahap (<?= esc($totalSoal) ?> Soal · <?= esc($rules['total_minutes']) ?> Menit)</strong></td>
+                            <td><strong><?= esc($totalSessions) ?> Sesi <?= $isTwoSessions ? 'Gabungan' : 'Bertahap' ?> (<?= esc($totalSoal) ?> Soal · <?= esc($rules['total_minutes']) ?> Menit)</strong></td>
                         </tr>
                         <tr>
                             <th>Koordinat Lokasi</th>
@@ -163,9 +165,14 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
             <span style="font-size:0.82rem; opacity:0.8; margin-left:8px;"><?= esc($regNumber) ?></span>
         </div>
         <div class="exam-session-pills">
-            <span class="exam-session-pill active" id="pillSesi1">1. Moji-Goi (<?= esc($timers['sesi_1']) ?>m)</span>
-            <span class="exam-session-pill" id="pillSesi2">2. Bunpou &amp; Dokkai (<?= esc($timers['sesi_2']) ?>m)</span>
-            <span class="exam-session-pill" id="pillSesi3">3. Choukai (<?= esc($timers['sesi_3']) ?>m)</span>
+            <?php if ($isTwoSessions): ?>
+                <span class="exam-session-pill active" id="pillSesi1">1. Moji・Goi・Bunpou &amp; Dokkai (<?= esc($timers['sesi_1']) ?>m)</span>
+                <span class="exam-session-pill" id="pillSesi2">2. Choukai (<?= esc($timers['sesi_2']) ?>m)</span>
+            <?php else: ?>
+                <span class="exam-session-pill active" id="pillSesi1">1. Moji-Goi (<?= esc($timers['sesi_1']) ?>m)</span>
+                <span class="exam-session-pill" id="pillSesi2">2. Bunpou &amp; Dokkai (<?= esc($timers['sesi_2']) ?>m)</span>
+                <span class="exam-session-pill" id="pillSesi3">3. Choukai (<?= esc($timers['sesi_3']) ?>m)</span>
+            <?php endif; ?>
         </div>
         <div class="exam-timer-box" id="sectionTimer">00:00</div>
     </header>
@@ -185,19 +192,35 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
 
         <div class="exam-workspace">
             <div>
-                <!-- SESI 1: MOJI-GOI -->
+                <!-- SESI 1 -->
                 <section id="secPanel1" class="session-panel">
                     <div class="jlpt-item-card" style="margin-bottom:16px; border-left:4px solid #C84337;">
-                        <h2 style="margin:0 0 4px;">Sesi 1: Gengo Chishiki (Moji・Goi)</h2>
-                        <p style="margin:0; color:var(--muted);">Kosakata &amp; Kanji (<?= count($sesi1) ?> soal). Waktu sesi: <?= esc($timers['sesi_1']) ?> menit.</p>
+                        <?php if ($isTwoSessions): ?>
+                            <h2 style="margin:0 0 4px;">Sesi 1: Gengo Chishiki (Moji・Goi・Bunpou) &amp; Dokkai</h2>
+                            <p style="margin:0 0 10px; color:var(--muted);">Kosakata, Kanji, Tata Bahasa &amp; Pemahaman Bacaan (<?= count($sesi1) ?> soal). Waktu sesi: <?= esc($timers['sesi_1']) ?> menit.</p>
+                            <div class="filter-bar" style="margin:0;">
+                                <button type="button" class="filter-button active s1-subfilter" onclick="filterSesi1Sub('all', this)">Semua Bagian</button>
+                                <button type="button" class="filter-button s1-subfilter" onclick="filterSesi1Sub('moji_goi', this)">Moji・Goi</button>
+                                <button type="button" class="filter-button s1-subfilter" onclick="filterSesi1Sub('bunpou', this)">Bunpou</button>
+                                <button type="button" class="filter-button s1-subfilter" onclick="filterSesi1Sub('dokkai', this)">Dokkai</button>
+                            </div>
+                        <?php else: ?>
+                            <h2 style="margin:0 0 4px;">Sesi 1: Gengo Chishiki (Moji・Goi)</h2>
+                            <p style="margin:0; color:var(--muted);">Kosakata &amp; Kanji (<?= count($sesi1) ?> soal). Waktu sesi: <?= esc($timers['sesi_1']) ?> menit.</p>
+                        <?php endif; ?>
                     </div>
                     <?php foreach ($sesi1 as $idx => $q): ?>
-                        <article class="exam-q-card" id="qcard-1-<?= $idx ?>">
+                        <article class="exam-q-card s1-card" id="qcard-1-<?= $idx ?>" data-subsec="<?= esc($q['section'] ?? 'moji_goi') ?>">
                             <div class="vocab-head">
                                 <span class="function-num">1.<?= $idx + 1 ?></span>
-                                <span class="badge-category"><?= esc($q['topik']) ?></span>
-                                <button type="button" class="button secondary" style="margin-left:auto; padding:4px 10px; font-size:0.78rem;" onclick="toggleFlag('1-<?= $idx ?>')">⚑ Ragu</button>
+                                <span class="badge-category"><?= esc(strtoupper(str_replace('_', '-', $q['section'] ?? 'moji_goi'))) ?> · <?= esc($q['topik']) ?></span>
+                                <button type="button" class="button secondary" style="margin-left:auto; padding:4px 10px; font-size:0.78rem;" onclick="toggleFlag('1-<?= $idx ?>')">Ragu</button>
                             </div>
+                            <?php if (!empty($q['dokkai_teks'])): ?>
+                                <div style="background:#FAF8F5; border:1px solid #e5dfd5; border-radius:10px; padding:14px; margin:10px 0; line-height:1.8; font-size:1rem;">
+                                    <?= nl2br(esc($q['dokkai_teks'])) ?>
+                                </div>
+                            <?php endif; ?>
                             <p style="font-weight:700; font-size:1.05rem; margin:10px 0;"><?= esc($q['pertanyaan']) ?></p>
                             <?php foreach (($q['pilihan_list'] ?? []) as $opt): ?>
                                 <label class="exam-opt">
@@ -208,43 +231,82 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
                         </article>
                     <?php endforeach; ?>
                     <div style="text-align:right; margin-top:18px;">
-                        <button type="button" class="button primary" onclick="advanceSection(2)">Kumpulkan Sesi 1 &amp; Lanjut ke Sesi 2 →</button>
+                        <button type="button" class="button primary" onclick="advanceSection(2)">
+                            <?= $isTwoSessions ? 'Lanjut ke Sesi 2: Choukai →' : 'Kumpulkan Sesi 1 &amp; Lanjut ke Sesi 2 →' ?>
+                        </button>
                     </div>
                 </section>
 
-                <!-- SESI 2: BUNPOU & DOKKAI -->
+                <!-- SESI 2 (BUNPOU & DOKKAI UNTUK N5-N3, ATAU CHOUKAI UNTUK N2-N1) -->
                 <section id="secPanel2" class="session-panel" style="display:none;">
-                    <div class="jlpt-item-card" style="margin-bottom:16px; border-left:4px solid #C84337;">
-                        <h2 style="margin:0 0 4px;">Sesi 2: Bunpou &amp; Dokkai</h2>
-                        <p style="margin:0; color:var(--muted);">Tata Bahasa &amp; Pemahaman Bacaan (<?= count($sesi2) ?> soal). Waktu sesi: <?= esc($timers['sesi_2']) ?> menit.</p>
-                    </div>
-                    <?php foreach ($sesi2 as $idx => $q): ?>
-                        <article class="exam-q-card" id="qcard-2-<?= $idx ?>">
-                            <div class="vocab-head">
-                                <span class="function-num">2.<?= $idx + 1 ?></span>
-                                <span class="badge-category"><?= esc(strtoupper($q['section'])) ?> · <?= esc($q['topik']) ?></span>
-                                <button type="button" class="button secondary" style="margin-left:auto; padding:4px 10px; font-size:0.78rem;" onclick="toggleFlag('2-<?= $idx ?>')">⚑ Ragu</button>
-                            </div>
-                            <?php if (!empty($q['dokkai_teks'])): ?>
-                                <div style="background:#FAF8F5; border:1px solid #e5dfd5; border-radius:10px; padding:14px; margin:10px 0; line-height:1.8; font-size:1rem;">
-                                    <?= nl2br(esc($q['dokkai_teks'])) ?>
+                    <?php if ($isTwoSessions): ?>
+                        <div class="jlpt-item-card" style="margin-bottom:16px; border-left:4px solid #C84337;">
+                            <h2 style="margin:0 0 4px;">Sesi 2: Choukai (Menyimak)</h2>
+                            <p style="margin:0; color:var(--muted);">Setiap soal audio hanya dapat diputar maksimal <strong>2 kali</strong> seperti ujian resmi JLPT. Waktu sesi: <?= esc($timers['sesi_2']) ?> menit.</p>
+                        </div>
+                        <?php foreach ($sesi2 as $idx => $q): ?>
+                            <article class="exam-q-card" id="qcard-2-<?= $idx ?>">
+                                <div class="vocab-head">
+                                    <span class="function-num">2.<?= $idx + 1 ?></span>
+                                    <span class="badge-category">CHOUKAI · <?= esc($q['topik']) ?></span>
+                                    <button type="button" class="button secondary" style="margin-left:auto; padding:4px 10px; font-size:0.78rem;" onclick="toggleFlag('2-<?= $idx ?>')">Ragu</button>
                                 </div>
-                            <?php endif; ?>
-                            <p style="font-weight:700; font-size:1.05rem; margin:10px 0;"><?= esc($q['pertanyaan']) ?></p>
-                            <?php foreach (($q['pilihan_list'] ?? []) as $opt): ?>
-                                <label class="exam-opt">
-                                    <input type="radio" name="answers[<?= esc($q['id']) ?>]" value="<?= esc($opt) ?>" onchange="markAnswered('2-<?= $idx ?>')">
-                                    <span><?= esc($opt) ?></span>
-                                </label>
-                            <?php endforeach; ?>
-                        </article>
-                    <?php endforeach; ?>
-                    <div style="text-align:right; margin-top:18px;">
-                        <button type="button" class="button primary" onclick="advanceSection(3)">Kumpulkan Sesi 2 &amp; Lanjut ke Sesi 3 (Choukai) →</button>
-                    </div>
+                                <div style="display:flex; align-items:center; gap:12px; margin:10px 0; flex-wrap:wrap;">
+                                    <button type="button" class="button primary" id="audioBtn-<?= $idx ?>"
+                                        data-script="<?= esc($q['audio_script'] ?? '') ?>"
+                                        data-rate="<?= esc($q['kecepatan'] ?? '1.0') ?>"
+                                        data-plays="0"
+                                        onclick="playChoukaiLimited(<?= $idx ?>)">
+                                        Putar Audio (Sisa 2/2)
+                                    </button>
+                                    <small id="audioStatus-<?= $idx ?>" style="color:var(--muted);">Belum diputar</small>
+                                </div>
+                                <p style="font-weight:700; font-size:1.05rem; margin:10px 0;"><?= esc($q['pertanyaan']) ?></p>
+                                <?php foreach (($q['pilihan_list'] ?? []) as $opt): ?>
+                                    <label class="exam-opt">
+                                        <input type="radio" name="answers[<?= esc($q['id']) ?>]" value="<?= esc($opt) ?>" onchange="markAnswered('2-<?= $idx ?>')">
+                                        <span><?= esc($opt) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </article>
+                        <?php endforeach; ?>
+                        <div style="text-align:right; margin-top:18px;">
+                            <button type="button" class="button primary" onclick="finishOfficialExam()">Selesai &amp; Lihat Hasil →</button>
+                        </div>
+                    <?php else: ?>
+                        <div class="jlpt-item-card" style="margin-bottom:16px; border-left:4px solid #C84337;">
+                            <h2 style="margin:0 0 4px;">Sesi 2: Bunpou &amp; Dokkai</h2>
+                            <p style="margin:0; color:var(--muted);">Tata Bahasa &amp; Pemahaman Bacaan (<?= count($sesi2) ?> soal). Waktu sesi: <?= esc($timers['sesi_2']) ?> menit.</p>
+                        </div>
+                        <?php foreach ($sesi2 as $idx => $q): ?>
+                            <article class="exam-q-card" id="qcard-2-<?= $idx ?>">
+                                <div class="vocab-head">
+                                    <span class="function-num">2.<?= $idx + 1 ?></span>
+                                    <span class="badge-category"><?= esc(strtoupper($q['section'])) ?> · <?= esc($q['topik']) ?></span>
+                                    <button type="button" class="button secondary" style="margin-left:auto; padding:4px 10px; font-size:0.78rem;" onclick="toggleFlag('2-<?= $idx ?>')">Ragu</button>
+                                </div>
+                                <?php if (!empty($q['dokkai_teks'])): ?>
+                                    <div style="background:#FAF8F5; border:1px solid #e5dfd5; border-radius:10px; padding:14px; margin:10px 0; line-height:1.8; font-size:1rem;">
+                                        <?= nl2br(esc($q['dokkai_teks'])) ?>
+                                    </div>
+                                <?php endif; ?>
+                                <p style="font-weight:700; font-size:1.05rem; margin:10px 0;"><?= esc($q['pertanyaan']) ?></p>
+                                <?php foreach (($q['pilihan_list'] ?? []) as $opt): ?>
+                                    <label class="exam-opt">
+                                        <input type="radio" name="answers[<?= esc($q['id']) ?>]" value="<?= esc($opt) ?>" onchange="markAnswered('2-<?= $idx ?>')">
+                                        <span><?= esc($opt) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </article>
+                        <?php endforeach; ?>
+                        <div style="text-align:right; margin-top:18px;">
+                            <button type="button" class="button primary" onclick="advanceSection(3)">Kumpulkan Sesi 2 &amp; Lanjut ke Sesi 3 (Choukai) →</button>
+                        </div>
+                    <?php endif; ?>
                 </section>
 
-                <!-- SESI 3: CHOUKAI (PEMUTARAN AUDIO MAKS 2X) -->
+                <?php if (!$isTwoSessions): ?>
+                <!-- SESI 3: CHOUKAI UNTUK N5-N3 -->
                 <section id="secPanel3" class="session-panel" style="display:none;">
                     <div class="jlpt-item-card" style="margin-bottom:16px; border-left:4px solid #C84337;">
                         <h2 style="margin:0 0 4px;">Sesi 3: Choukai (Menyimak)</h2>
@@ -255,7 +317,7 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
                             <div class="vocab-head">
                                 <span class="function-num">3.<?= $idx + 1 ?></span>
                                 <span class="badge-category">CHOUKAI · <?= esc($q['topik']) ?></span>
-                                <button type="button" class="button secondary" style="margin-left:auto; padding:4px 10px; font-size:0.78rem;" onclick="toggleFlag('3-<?= $idx ?>')">⚑ Ragu</button>
+                                <button type="button" class="button secondary" style="margin-left:auto; padding:4px 10px; font-size:0.78rem;" onclick="toggleFlag('3-<?= $idx ?>')">Ragu</button>
                             </div>
                             <div style="display:flex; align-items:center; gap:12px; margin:10px 0; flex-wrap:wrap;">
                                 <button type="button" class="button primary" id="audioBtn-<?= $idx ?>"
@@ -263,7 +325,7 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
                                     data-rate="<?= esc($q['kecepatan'] ?? '1.0') ?>"
                                     data-plays="0"
                                     onclick="playChoukaiLimited(<?= $idx ?>)">
-                                    🔊 Putar Audio (Sisa 2/2)
+                                    Putar Audio (Sisa 2/2)
                                 </button>
                                 <small id="audioStatus-<?= $idx ?>" style="color:var(--muted);">Belum diputar</small>
                             </div>
@@ -277,9 +339,10 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
                         </article>
                     <?php endforeach; ?>
                     <div style="text-align:right; margin-top:18px;">
-                        <button type="button" class="button primary" onclick="finishOfficialExam()">✅ Selesai &amp; Kumpulkan Ujian Resmi</button>
+                        <button type="button" class="button primary" onclick="finishOfficialExam()">Selesai &amp; Lihat Hasil →</button>
                     </div>
                 </section>
+                <?php endif; ?>
             </div>
 
             <!-- PANEL NAVIGASI NOMOR SOAL SESI AKTIF -->
@@ -295,11 +358,13 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
                         <button type="button" class="exam-num-btn" id="navbtn-2-<?= $idx ?>" onclick="jumpTo('qcard-2-<?= $idx ?>')"><?= $idx + 1 ?></button>
                     <?php endforeach; ?>
                 </div>
+                <?php if (!$isTwoSessions): ?>
                 <div class="exam-num-grid" id="navGrid3" style="display:none;">
                     <?php foreach ($sesi3 as $idx => $q): ?>
                         <button type="button" class="exam-num-btn" id="navbtn-3-<?= $idx ?>" onclick="jumpTo('qcard-3-<?= $idx ?>')"><?= $idx + 1 ?></button>
                     <?php endforeach; ?>
                 </div>
+                <?php endif; ?>
                 <p style="font-size:0.78rem; color:var(--muted); margin:8px 0 0;">
                     Catatan: Setelah mengumpulkan sesi, Anda tidak dapat kembali ke sesi sebelumnya.
                 </p>
@@ -325,10 +390,13 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
     const LEVEL = <?= json_encode($level) ?>;
     const DISQUALIFY_URL = <?= json_encode(site_url('jlpt/' . $level . '/disqualify')) ?>;
     const HOME_URL = <?= json_encode(site_url('/')) ?>;
+    const TOTAL_SESSIONS = <?= (int) $totalSessions ?>;
     const SESSION_MINUTES = {
         1: <?= (int) ($timers['sesi_1'] ?? 20) ?>,
         2: <?= (int) ($timers['sesi_2'] ?? 40) ?>,
+        <?php if (!$isTwoSessions): ?>
         3: <?= (int) ($timers['sesi_3'] ?? 30) ?>,
+        <?php endif; ?>
     };
 
     let mediaStream = null;
@@ -560,7 +628,7 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
             }
             if (sectionRemainingSec <= 0) {
                 clearInterval(timerInterval);
-                if (currentSection < 3) {
+                if (currentSection < TOTAL_SESSIONS) {
                     advanceSection(currentSection + 1, true);
                 } else {
                     finishOfficialExam(true);
@@ -632,9 +700,12 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
             executeFinishExam();
             return;
         }
+        const summaryText = <?= json_encode($isTwoSessions
+            ? 'Seluruh jawaban Sesi 1 dan Sesi 2 akan dikumpulkan dan dinilai dengan Scaled Score JLPT.'
+            : 'Seluruh jawaban Sesi 1, Sesi 2, dan Sesi 3 akan dikumpulkan dan dinilai dengan Scaled Score JLPT.') ?>;
         openInlineConfirm(
-            'Selesaikan Ujian Resmi?',
-            'Seluruh jawaban Sesi 1, Sesi 2, dan Sesi 3 akan dikumpulkan dan dinilai dengan Scaled Score JLPT.',
+            'Selesaikan Simulasi Standar Resmi?',
+            summaryText,
             () => executeFinishExam()
         );
     };
@@ -684,6 +755,14 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
     window.jumpTo = function(id) {
         const el = document.getElementById(id);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    window.filterSesi1Sub = function(sub, btn) {
+        document.querySelectorAll('.s1-subfilter').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        document.querySelectorAll('.s1-card').forEach(card => {
+            card.style.display = (sub === 'all' || card.dataset.subsec === sub) ? 'block' : 'none';
+        });
     };
 
     btnStart.addEventListener('click', async () => {

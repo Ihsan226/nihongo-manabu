@@ -66,6 +66,20 @@ class JlptQuestionFetcher
             return $list;
         };
 
+        // N2 & N1 menggunakan 2 sesi gabungan (Sesi 1: Moji-Goi + Bunpou + Dokkai; Sesi 2: Choukai)
+        if (in_array($level, ['N2', 'N1'], true)) {
+            $sesi1Combined = array_merge(
+                $randomize($mojiQuestions),
+                $randomize($bunpouQuestions),
+                $randomize($dokkaiQuestions)
+            );
+            return [
+                'sesi_1' => $sesi1Combined,
+                'sesi_2' => $randomize($choukaiQuestions),
+            ];
+        }
+
+        // N5, N4, N3 menggunakan 3 sesi terpisah
         return [
             'sesi_1' => $randomize($mojiQuestions),
             'sesi_2' => $randomize($sesi2Questions),

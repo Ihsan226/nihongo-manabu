@@ -2,12 +2,13 @@
 
 namespace App\Libraries;
 
+use App\Models\SswModel;
 use CodeIgniter\Database\BaseConnection;
 use Config\Services;
 
 /**
  * SswQuestionFetcher
- * Menarik variasi kosakata kerja & istilah teknis dari Jisho API / JLPT Vocab API
+ * Menarik variasi kosakata dan kalimat kerja dari Jisho, JLPT Vocab, dan Tatoeba APIs
  * dengan caching lokal, memadukannya dengan bank soal ssw_questions,
  * serta menghitung skor resmi JFT-Basic (10-250) dan Sektor SSW (0-100).
  */
@@ -16,12 +17,12 @@ class SswQuestionFetcher
     private BaseConnection $db;
 
     private const SECTOR_API_KEYWORDS = [
-        'jft_basic'          => 'workplace',
-        'food_manufacturing' => 'hygiene',
-        'food_service'       => 'restaurant',
-        'kaigo'              => 'nursing',
-        'manufacturing'      => 'factory',
-        'agriculture'        => 'agriculture',
+        'jft_basic'          => '仕事',
+        'food_manufacturing' => '食品衛生',
+        'food_service'       => '接客 外食',
+        'kaigo'              => '介護',
+        'manufacturing'      => '製造業 安全',
+        'agriculture'        => '農業',
     ];
 
     public function __construct(?BaseConnection $db = null)
@@ -100,12 +101,14 @@ class SswQuestionFetcher
         ];
 
         $list = $curated[$sector] ?? $curated['jft_basic'];
-        $apiWords = $this->fetchJishoWords($sector);
+        $apiWords = $sector === 'jft_basic'
+            ? $this->fetchJlptA2Words()
+            : $this->fetchJishoWords($sector);
         foreach (array_slice($apiWords, 0, 6) as $aw) {
             $list[] = [
                 'jp'   => $aw['word'],
                 'furi' => $aw['furigana'],
-                'arti' => $aw['meaning'] . ' (Jisho API)',
+                'arti' => $aw['meaning'] . ($sector === 'jft_basic' ? ' (JLPT Vocabulary API)' : ' (Jisho API)'),
             ];
         }
 
@@ -119,18 +122,32 @@ class SswQuestionFetcher
      */
     public function buildSimulationPacket(string $sector): array
     {
-        $dbRows = $this->db->table('ssw_questions')
-            ->where('sector', $sector)
-            ->orderBy('urutan', 'ASC')
-            ->get()
-            ->getResultArray();
+        $packet = $this->buildOfficialExamPacket($sector);
+        if ($sector === 'jft_basic') {
+            $questions = [];
+            foreach ($packet as $sectionQuestions) {
+                shuffle($sectionQuestions);
+                $questions = array_merge($questions, array_slice($sectionQuestions, 0, 5));
+            }
+            shuffle($questions);
+            return $this->balanceAnswerPositions(array_slice($questions, 0, 20));
+        }
 
-        $questions = array_map([$this, 'formatDbQuestion'], $dbRows);
-        $apiExtras = $this->buildApiVocabQuestions($sector, 4);
-        $merged    = array_merge($questions, $apiExtras);
-        shuffle($merged);
+        if ($sector === 'kaigo') {
+            $skill = array_slice($packet['sesi_1'] ?? [], 0, 14);
+            $nihongo = array_slice($packet['sesi_2'] ?? [], 0, 6);
+            shuffle($skill);
+            shuffle($nihongo);
+            return $this->balanceAnswerPositions(array_merge($skill, $nihongo));
+        }
 
-        return array_slice($merged, 0, 20);
+        $questions = [];
+        foreach ($packet as $sectionQuestions) {
+            $questions = array_merge($questions, $sectionQuestions);
+        }
+        shuffle($questions);
+
+        return $this->balanceAnswerPositions(array_slice($questions, 0, 20));
     }
 
     /**
@@ -155,19 +172,63 @@ class SswQuestionFetcher
         }
 
         if ($sector === 'jft_basic') {
-            $s1 = array_merge($bySection['moji_goi'] ?? [], $this->buildApiVocabQuestions($sector, 4));
+            $s1 = array_merge($bySection['moji_goi'] ?? [], $this->buildApiVocabQuestions($sector, 6));
             $s2 = $bySection['kaiwa_hyougen'] ?? [];
             $s3 = $bySection['choukai'] ?? [];
-            $s4 = $bySection['dokkai'] ?? [];
+            $s4 = array_merge(
+                $bySection['dokkai'] ?? [],
+                $this->buildTatoebaQuestions($sector, 4)
+            );
+
+            if (count($s1) < 12) {
+                $s1 = array_merge($s1, $this->buildLocalJftExtras('moji_goi', 12 - count($s1)));
+            }
+            if (count($s2) < 12) {
+                $extraKaiwa = $this->buildLocalJftExtras('kaiwa_hyougen', 12 - count($s2));
+                $s2 = array_merge($s2, $extraKaiwa);
+            }
+            if (count($s3) < 12) {
+                $extraChoukai = $this->buildLocalJftExtras('choukai', 12 - count($s3));
+                $s3 = array_merge($s3, $extraChoukai);
+            }
+            if (count($s4) < 12) {
+                $extraDokkai = $this->buildLocalJftExtras('dokkai', 12 - count($s4));
+                $s4 = array_merge($s4, $extraDokkai);
+            }
+
             shuffle($s1);
             shuffle($s2);
             shuffle($s3);
             shuffle($s4);
             return [
-                'sesi_1' => array_slice($s1, 0, 10),
-                'sesi_2' => array_slice($s2, 0, 8),
-                'sesi_3' => array_slice($s3, 0, 6),
-                'sesi_4' => array_slice($s4, 0, 6),
+                'sesi_1' => $this->balanceAnswerPositions(array_slice($s1, 0, 12)),
+                'sesi_2' => $this->balanceAnswerPositions(array_slice($s2, 0, 12)),
+                'sesi_3' => $this->balanceAnswerPositions(array_slice($s3, 0, 12)),
+                'sesi_4' => $this->balanceAnswerPositions(array_slice($s4, 0, 12)),
+            ];
+        }
+
+        if ($sector === 'kaigo') {
+            // Komponen 1: Keterampilan Kaigo; Komponen 2: Kaigo Nihongo
+            $allKaigo = array_merge($bySection['teori_k3'] ?? [], $bySection['studi_kasus'] ?? []);
+            $comp1 = [];
+            $comp2 = [];
+            foreach ($allKaigo as $item) {
+                if (stripos((string) $item['question_jp'], 'Kaigo Nihongo') !== false) {
+                    $item['section_type'] = 'kaigo_nihongo';
+                    $comp2[] = $item;
+                } else {
+                    $item['section_type'] = 'keterampilan_kaigo';
+                    $comp1[] = $item;
+                }
+            }
+            $comp2 = array_merge($comp2, $this->buildApiVocabQuestions($sector, 6, 'kaigo_nihongo'));
+            shuffle($comp1);
+            shuffle($comp2);
+
+            return [
+                'sesi_1' => $this->balanceAnswerPositions(array_slice($comp1, 0, 20)),
+                'sesi_2' => $this->balanceAnswerPositions(array_slice($comp2, 0, 10)),
             ];
         }
 
@@ -177,8 +238,8 @@ class SswQuestionFetcher
         shuffle($s2);
 
         return [
-            'sesi_1' => array_slice($s1, 0, 15),
-            'sesi_2' => array_slice($s2, 0, 13),
+            'sesi_1' => $this->balanceAnswerPositions(array_slice($s1, 0, 15)),
+            'sesi_2' => $this->balanceAnswerPositions(array_slice($s2, 0, 13)),
         ];
     }
 
@@ -236,31 +297,38 @@ class SswQuestionFetcher
 
         $ratio = $maxWeight > 0 ? ($earnedWeight / $maxWeight) : 0.0;
 
+        $sectorMeta = SswModel::SECTORS[$sector] ?? SswModel::SECTORS['jft_basic'];
         if ($sector === 'jft_basic') {
-            $maxScore     = 250;
-            $passingScore = 200;
-            // JFT-Basic official range 10..250
+            $maxScore     = $sectorMeta['max_score'];
+            $passingScore = $sectorMeta['passing_score'];
             $totalScore   = (int) round(10 + ($ratio * 240));
             $totalScore   = max(10, min(250, $totalScore));
         } else {
-            $maxScore     = 100;
-            $passingScore = 65;
+            $maxScore     = $sectorMeta['max_score'];
+            $passingScore = $sectorMeta['passing_score'];
             $totalScore   = (int) round($ratio * 100);
             $totalScore   = max(0, min(100, $totalScore));
         }
 
-        foreach ($sectionStats as $secKey => &$st) {
+        foreach ($sectionStats as &$st) {
             $secRatio = $st['max_w'] > 0 ? ($st['earned_w'] / $st['max_w']) : 0.0;
             $st['percent'] = (int) round($secRatio * 100);
         }
         unset($st);
 
+        $isPassed = $totalScore >= $passingScore;
+        foreach (($sectorMeta['component_passing_scores'] ?? []) as $component => $threshold) {
+            $componentScore = (int) ($sectionStats[$component]['percent'] ?? 0);
+            $isPassed = $isPassed && $componentScore >= (int) $threshold;
+        }
+
         return [
             'total_score'    => $totalScore,
             'max_score'      => $maxScore,
             'passing_score'  => $passingScore,
-            'is_passed'      => $totalScore >= $passingScore,
+            'is_passed'      => $isPassed,
             'section_scores' => $sectionStats,
+            'component_passing_scores' => $sectorMeta['component_passing_scores'] ?? [],
             'detail_list'    => $detailList,
             'mistakes'       => $mistakes,
         ];
@@ -288,6 +356,48 @@ class SswQuestionFetcher
     }
 
     /**
+     * Randomize distractors while distributing the correct answer position evenly.
+     *
+     * @param array<int, array<string, mixed>> $questions
+     * @return array<int, array<string, mixed>>
+     */
+    private function balanceAnswerPositions(array $questions): array
+    {
+        $groups = [];
+        foreach ($questions as $index => $question) {
+            $options = array_values(array_unique((array) ($question['options'] ?? [])));
+            $answerIndex = array_search((string) ($question['correct_answer'] ?? ''), $options, true);
+            if ($answerIndex === false || count($options) < 2) {
+                $questions[$index]['options'] = $options;
+                continue;
+            }
+            $groups[count($options)][] = [$index, $options];
+        }
+
+        foreach ($groups as $optionCount => $items) {
+            $positions = [];
+            for ($i = 0; $i < count($items); $i++) {
+                $positions[] = $i % $optionCount;
+            }
+            shuffle($positions);
+
+            foreach ($items as $itemIndex => [$questionIndex, $options]) {
+                $answer = (string) $questions[$questionIndex]['correct_answer'];
+                $distractors = array_values(array_filter(
+                    $options,
+                    static fn($option): bool => (string) $option !== $answer
+                ));
+                shuffle($distractors);
+                $position = $positions[$itemIndex];
+                array_splice($distractors, $position, 0, [$answer]);
+                $questions[$questionIndex]['options'] = $distractors;
+            }
+        }
+
+        return $questions;
+    }
+
+    /**
      * Tarik kosakata kerja/industri dari Jisho API dengan cache lokal 6 jam.
      *
      * @return array<int, array<string, string>>
@@ -295,7 +405,7 @@ class SswQuestionFetcher
     private function fetchJishoWords(string $sector): array
     {
         $cacheDir  = WRITEPATH . 'cache/';
-        $cacheFile = $cacheDir . 'ssw_jisho_' . $sector . '.json';
+        $cacheFile = $cacheDir . 'ssw_jisho_v2_' . $sector . '.json';
 
         if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < 21600) {
             $cached = json_decode((string) file_get_contents($cacheFile), true);
@@ -304,7 +414,7 @@ class SswQuestionFetcher
             }
         }
 
-        $keyword = self::SECTOR_API_KEYWORDS[$sector] ?? 'workplace';
+        $keyword = self::SECTOR_API_KEYWORDS[$sector] ?? '日常生活';
         $url     = 'https://jisho.org/api/v1/search/words?keyword=' . urlencode($keyword);
 
         try {
@@ -329,15 +439,14 @@ class SswQuestionFetcher
                     }
                 }
                 if ($clean !== []) {
-                    if (!is_dir($cacheDir)) {
-                        @mkdir($cacheDir, 0775, true);
-                    }
-                    @file_put_contents($cacheFile, json_encode($clean, JSON_UNESCAPED_UNICODE));
+                    $this->writeApiCache($cacheFile, $clean, 'Jisho');
                     return $clean;
                 }
+            } else {
+                log_message('warning', 'Jisho SSW vocabulary API returned HTTP {status}', ['status' => $res->getStatusCode()]);
             }
         } catch (\Throwable $e) {
-            // Fallback ke bank lokal jika offline
+            log_message('warning', 'Jisho SSW vocabulary fetch failed: {message}', ['message' => $e->getMessage()]);
         }
 
         return [];
@@ -348,21 +457,40 @@ class SswQuestionFetcher
      *
      * @return array<int, array<string, mixed>>
      */
-    private function buildApiVocabQuestions(string $sector, int $count): array
+    private function buildApiVocabQuestions(string $sector, int $count, ?string $forceSectionType = null): array
     {
-        $pool = $this->fetchJishoWords($sector);
+        if ($sector === 'jft_basic') {
+            $pool = $this->fetchJlptA2Words();
+        } else {
+            $pool = $this->fetchJishoWords($sector);
+        }
         if (count($pool) < 4) {
-            $localRows = $this->db->table('kosakata')
-                ->whereIn('tema', ['kerja', 'mensetsu', 'makanan', 'kegiatan'])
-                ->orderBy('id', 'ASC')
-                ->limit(15)
-                ->get()
-                ->getResultArray();
-            $pool = array_map(static fn($r) => [
-                'word'     => (string) ($r['kanji'] ?: $r['kata']),
-                'furigana' => (string) $r['hiragana'],
-                'meaning'  => (string) $r['arti'],
-            ], $localRows);
+            if ($sector === 'jft_basic') {
+                $localRows = $this->db->table('jlpt_kosakata')
+                    ->whereIn('level', ['N5', 'N4'])
+                    ->orderBy('level', 'DESC')
+                    ->limit(30)
+                    ->get()
+                    ->getResultArray();
+                $pool = array_map(static fn($r) => [
+                    'word'     => (string) ($r['word'] ?? ''),
+                    'furigana' => (string) ($r['furigana'] ?? ''),
+                    'meaning'  => (string) ($r['meaning'] ?? ''),
+                ], $localRows);
+            } else {
+                $localRows = $this->db->table('kosakata')
+                    ->whereIn('tema', ['kerja', 'mensetsu', 'makanan', 'kegiatan'])
+                    ->orderBy('id', 'ASC')
+                    ->limit(15)
+                    ->get()
+                    ->getResultArray();
+                $pool = array_map(static fn($r) => [
+                    'word'     => (string) (($r['kanji'] ?? '') ?: ($r['kata'] ?? '')),
+                    'furigana' => (string) (($r['hiragana'] ?? '') ?: ($r['kata'] ?? '')),
+                    'meaning'  => (string) ($r['arti'] ?? ''),
+                ], $localRows);
+            }
+            $pool = array_values(array_filter($pool, static fn(array $item): bool => $item['word'] !== '' && $item['meaning'] !== ''));
         }
 
         if (count($pool) < 4) {
@@ -371,7 +499,7 @@ class SswQuestionFetcher
 
         shuffle($pool);
         $allMeanings = array_values(array_unique(array_column($pool, 'meaning')));
-        $sectionType = $sector === 'jft_basic' ? 'moji_goi' : 'teori_k3';
+        $sectionType = $forceSectionType ?? ($sector === 'jft_basic' ? 'moji_goi' : 'teori_k3');
         $generated   = [];
 
         foreach (array_slice($pool, 0, $count) as $idx => $item) {
@@ -402,5 +530,253 @@ class SswQuestionFetcher
         }
 
         return $generated;
+    }
+
+    /**
+     * Add short Japanese reading questions from Tatoeba's public sentence API.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildTatoebaQuestions(string $sector, int $count): array
+    {
+        $pool = $this->fetchTatoebaSentences($sector);
+        if (count($pool) < 4) {
+            return [];
+        }
+
+        shuffle($pool);
+        $meanings = array_values(array_unique(array_column($pool, 'meaning')));
+        $questions = [];
+        foreach (array_slice($pool, 0, $count) as $index => $item) {
+            $distractors = array_values(array_diff($meanings, [$item['meaning']]));
+            shuffle($distractors);
+            $options = array_slice($distractors, 0, 3);
+            if (count($options) < 3) {
+                continue;
+            }
+
+            $options[] = $item['meaning'];
+            $questions[] = [
+                'id'                => 'tatoeba_' . $sector . '_' . $index . '_' . substr(md5($item['japanese']), 0, 5),
+                'db_id'             => null,
+                'sector'            => $sector,
+                'section_type'      => 'dokkai',
+                'question_jp'       => $item['japanese'],
+                'furigana_hint'     => '',
+                'question_id'       => 'Pilih arti kalimat Jepang di atas.',
+                'image_scenario'    => 'Contoh kalimat Tatoeba',
+                'options'           => $options,
+                'correct_answer'    => $item['meaning'],
+                'explanation'       => 'Terjemahan contoh kalimat dari Tatoeba #' . $item['source_id']
+                    . ' (https://tatoeba.org/sentences/show/' . $item['source_id'] . '), oleh '
+                    . ($item['author'] !== '' ? $item['author'] : 'kontributor Tatoeba')
+                    . '; lisensi ' . ($item['license'] !== '' ? $item['license'] : 'CC BY 2.0 FR') . '.',
+                'difficulty_weight' => 1.0,
+            ];
+        }
+
+        return $questions;
+    }
+
+    /**
+     * Retrieve cached Japanese sentences and their direct Indonesian translations.
+     *
+     * @return array<int, array{japanese:string,meaning:string,source_id:string,author:string,license:string}>
+     */
+    private function fetchTatoebaSentences(string $sector): array
+    {
+        $cacheDir = WRITEPATH . 'cache/';
+        $cacheFile = $cacheDir . 'ssw_tatoeba_id_v2_' . $sector . '.json';
+        if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < 21600) {
+            $cached = json_decode((string) file_get_contents($cacheFile), true);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
+        $query = self::SECTOR_API_KEYWORDS[$sector] ?? '日常生活';
+        $url = 'https://tatoeba.org/en/api_v0/search?' . http_build_query([
+            'from' => 'jpn',
+            'to' => 'ind',
+            'trans_to' => 'ind',
+            'trans_filter' => 'limit',
+            'trans_link' => 'direct',
+            'query' => $query,
+        ]);
+
+        try {
+            $client = Services::curlrequest(['timeout' => 3, 'connect_timeout' => 2]);
+            $response = $client->get($url, ['headers' => [
+                'Accept' => 'application/json',
+                'User-Agent' => 'NihongoManabu/1.0 educational language practice',
+            ]]);
+            if ($response->getStatusCode() !== 200) {
+                log_message('warning', 'Tatoeba SSW sentence API returned HTTP {status}', ['status' => $response->getStatusCode()]);
+                return [];
+            }
+
+            $payload = json_decode($response->getBody(), true);
+            $sentences = [];
+            foreach (($payload['results'] ?? []) as $result) {
+                $japanese = trim((string) ($result['text'] ?? ''));
+                $meaning = '';
+                $translationGroups = $result['translations'] ?? [];
+                $findEnglishTranslation = static function ($node) use (&$findEnglishTranslation, &$meaning): void {
+                    if (!is_array($node) || $meaning !== '') {
+                        return;
+                    }
+                    if (($node['lang'] ?? '') === 'ind' && !empty($node['text'])) {
+                        $meaning = trim((string) $node['text']);
+                        return;
+                    }
+                    foreach ($node as $child) {
+                        $findEnglishTranslation($child);
+                        if ($meaning !== '') {
+                            return;
+                        }
+                    }
+                };
+                $findEnglishTranslation($translationGroups);
+                if ($japanese !== '' && $meaning !== '') {
+                    $sentences[] = [
+                        'japanese' => $japanese,
+                        'meaning' => $meaning,
+                        'source_id' => (string) ($result['id'] ?? ''),
+                        'author' => (string) ($result['user']['username'] ?? ''),
+                        'license' => (string) ($result['license'] ?? ''),
+                    ];
+                }
+            }
+
+            if ($sentences !== []) {
+                $this->writeApiCache($cacheFile, $sentences, 'Tatoeba');
+            }
+            return $sentences;
+        } catch (\Throwable $e) {
+            log_message('warning', 'Tatoeba SSW question fetch failed: {message}', ['message' => $e->getMessage()]);
+            return [];
+        }
+    }
+
+    /**
+     * Tarik kosakata level N5-N4 (CEFR A2) dari JLPT Vocabulary API untuk JFT-Basic.
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function fetchJlptA2Words(): array
+    {
+        $cacheDir  = WRITEPATH . 'cache/';
+        $cacheFile = $cacheDir . 'ssw_jft_jlpt_n5_n4.json';
+        if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < 21600) {
+            $cached = json_decode((string) file_get_contents($cacheFile), true);
+            if (is_array($cached) && $cached !== []) {
+                return $cached;
+            }
+        }
+
+        $clean = [];
+        try {
+            $client = Services::curlrequest(['timeout' => 3, 'connect_timeout' => 2]);
+            foreach ([5, 4] as $level) {
+                $res = $client->get('https://jlpt-vocab-api.vercel.app/api/words?level=' . $level . '&limit=15', ['headers' => ['Accept' => 'application/json']]);
+                if ($res->getStatusCode() === 200) {
+                    $json = json_decode($res->getBody(), true);
+                    foreach (($json['words'] ?? (is_array($json) ? $json : [])) as $w) {
+                        if (!empty($w['word']) && !empty($w['meaning'])) {
+                            $clean[] = [
+                                'word'     => (string) $w['word'],
+                                'furigana' => (string) ($w['furigana'] ?? $w['word']),
+                                'meaning'  => (string) $w['meaning'],
+                            ];
+                        }
+                    }
+                } else {
+                    log_message('warning', 'JLPT vocabulary API level {level} returned HTTP {status}', [
+                        'level' => $level,
+                        'status' => $res->getStatusCode(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'JLPT vocabulary API fetch failed: {message}', ['message' => $e->getMessage()]);
+        }
+
+        if ($clean !== []) {
+            $this->writeApiCache($cacheFile, $clean, 'JLPT vocabulary');
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Store external API data locally; API questions remain usable if caching fails.
+     *
+     * @param array<int, array<string, string>> $data
+     */
+    private function writeApiCache(string $cacheFile, array $data, string $source): void
+    {
+        $cacheDir = dirname($cacheFile);
+        if (!is_dir($cacheDir) && !mkdir($cacheDir, 0775, true) && !is_dir($cacheDir)) {
+            log_message('warning', '{source} cache directory could not be created: {path}', [
+                'source' => $source,
+                'path' => $cacheDir,
+            ]);
+            return;
+        }
+
+        $encoded = json_encode($data, JSON_UNESCAPED_UNICODE);
+        if (!is_string($encoded) || file_put_contents($cacheFile, $encoded) === false) {
+            log_message('warning', '{source} API cache could not be written: {path}', [
+                'source' => $source,
+                'path' => $cacheFile,
+            ]);
+        }
+    }
+
+    /**
+     * Lengkapi soal JFT-Basic dari bank soal JLPT N5-N4 lokal agar setiap bagian ~12 soal.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildLocalJftExtras(string $targetSection, int $needed): array
+    {
+        if ($needed <= 0) {
+            return [];
+        }
+
+        $jlptSec = match ($targetSection) {
+            'choukai'       => 'choukai',
+            'dokkai'        => 'dokkai',
+            'kaiwa_hyougen' => 'bunpou',
+            default         => 'moji_goi',
+        };
+
+        $rows = $this->db->table('jlpt_soal')
+            ->whereIn('level', ['N5', 'N4'])
+            ->where('section', $jlptSec)
+            ->limit($needed)
+            ->get()
+            ->getResultArray();
+
+        $out = [];
+        foreach ($rows as $r) {
+            $opts = json_decode((string) ($r['pilihan'] ?? '[]'), true) ?: [];
+            shuffle($opts);
+            $out[] = [
+                'id'                => 'jft_ext_' . $r['id'],
+                'db_id'             => null,
+                'sector'            => 'jft_basic',
+                'section_type'      => $targetSection,
+                'question_jp'       => $targetSection === 'choukai' ? 'Dengarkan audio berikut.' : $r['pertanyaan'],
+                'furigana_hint'     => $r['topik'],
+                'question_id'       => $targetSection === 'choukai' ? $r['pertanyaan'] : ('Pilih jawaban yang tepat: ' . $r['pertanyaan']),
+                'image_scenario'    => $targetSection === 'choukai' ? ($r['audio_script'] ?: $r['pertanyaan']) : $r['topik'],
+                'options'           => $opts,
+                'correct_answer'    => $r['jawaban_benar'],
+                'explanation'       => $r['pembahasan'],
+                'difficulty_weight' => 1.1,
+            ];
+        }
+        return $out;
     }
 }

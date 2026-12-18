@@ -39,6 +39,23 @@
             </div>
         </section>
 
+        <?php
+        $jlptDrillLevel = $jlptDailyPractice['level_or_sector'] ?? 'N5';
+        $sswDrillSector = $sswDailyPractice['level_or_sector'] ?? 'jft_basic';
+        ?>
+        <section class="streak-grid" aria-label="Latihan Harian JLPT dan SSW">
+            <article class="jlpt-item-card">
+                <p class="eyebrow">Daily Drill · JLPT <?= esc($jlptDrillLevel) ?></p>
+                <strong><?= $jlptDailyPractice !== null ? 'Skor hari ini: ' . esc($jlptDailyPractice['score']) . ' / ' . esc($jlptDailyPractice['total_questions']) : '10 soal campuran · ~5 menit' ?></strong>
+                <p><a class="button secondary" href="<?= site_url('jlpt/latihan-harian?level=' . rawurlencode($jlptDrillLevel) . ($jlptDailyPractice !== null ? '&ulang=1' : '')) ?>"><?= $jlptDailyPractice !== null ? 'Kerjakan Lagi' : 'Mulai Latihan Harian' ?></a></p>
+            </article>
+            <article class="jlpt-item-card">
+                <p class="eyebrow">Daily Drill · SSW <?= esc(strtoupper(str_replace('_', ' ', $sswDrillSector))) ?></p>
+                <strong><?= $sswDailyPractice !== null ? 'Skor hari ini: ' . esc($sswDailyPractice['score']) . ' / ' . esc($sswDailyPractice['total_questions']) : '10 soal campuran · ~5 menit' ?></strong>
+                <p><a class="button secondary" href="<?= site_url('ssw/latihan-harian?sektor=' . rawurlencode($sswDrillSector) . ($sswDailyPractice !== null ? '&ulang=1' : '')) ?>"><?= $sswDailyPractice !== null ? 'Kerjakan Lagi' : 'Mulai Latihan Harian' ?></a></p>
+            </article>
+        </section>
+
         <section class="streak-grid" aria-label="Daily Streak & Kesiapan JLPT">
             <article class="jlpt-item-card">
                 <div class="vocab-head" style="justify-content:space-between;">

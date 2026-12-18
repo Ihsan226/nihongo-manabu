@@ -8,6 +8,7 @@ use App\Models\KatakanaModel;
 use App\Models\SrsProgressModel;
 use App\Models\UserModel;
 use App\Models\UserStreakModel;
+use App\Libraries\DailyPracticeService;
 
 class Home extends BaseController
 {
@@ -25,6 +26,9 @@ class Home extends BaseController
         $dueCounts = $srsModel->getDueCountsByType($userId);
         $streak = $streakModel->getDashboardSummary($userId, $targetMinutes);
         $dailyQuests = $gamification->getOrInitTodayQuests($userId);
+        $dailyPractice = new DailyPracticeService();
+        $jlptDaily = $userId > 0 ? $dailyPractice->getTodayLog($userId, 'jlpt') : null;
+        $sswDaily = $userId > 0 ? $dailyPractice->getTodayLog($userId, 'ssw') : null;
 
         // Hitung kesiapan JLPT N5-N1 (gabungan progres SRS + rata-rata skor ujian JLPT)
         $totalSrs = $srsModel->where('user_id', $userId)->countAllResults();
@@ -74,6 +78,8 @@ class Home extends BaseController
             'dailyQuests'   => $dailyQuests,
             'currentUser'   => $user,
             'sswSummary'    => $sswSummary,
+            'jlptDailyPractice' => $jlptDaily,
+            'sswDailyPractice' => $sswDaily,
         ]);
     }
 

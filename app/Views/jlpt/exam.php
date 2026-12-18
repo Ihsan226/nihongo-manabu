@@ -1,3 +1,6 @@
+<?php
+$isTwoSections = in_array($level, ['N2', 'N1'], true);
+?>
 <!doctype html>
 <html lang="id">
 <head>
@@ -14,9 +17,22 @@
         <div>
             <p class="eyebrow"><?= $mode === 'resmi' ? 'Full Mock Test Resmi' : 'Simulasi Latihan' ?> · JLPT <?= esc($level) ?></p>
             <h1><?= $mode === 'resmi' ? 'Ujian Resmi' : 'Simulasi Ujian' ?> JLPT <?= esc($level) ?></h1>
-            <p><?= count($questions) ?> soal · Alokasi waktu <?= esc($totalMinutes) ?> menit. Ujian otomatis terkirim saat waktu habis.</p>
+            <p><?= count($questions) ?> soal · Alokasi waktu <?= esc($totalMinutes) ?> menit · Struktur: <?= $isTwoSections ? '2 Bagian (Pengetahuan Bahasa &amp; Membaca + Menyimak)' : '3 Bagian (Moji-Goi + Bunpou &amp; Dokkai + Choukai)' ?>.</p>
         </div>
     </section>
+
+    <div class="filter-bar" style="margin-bottom:16px;">
+        <?php if ($isTwoSections): ?>
+            <button type="button" class="filter-button active sim-sec-filter" onclick="filterSimGroup('all', this)">Semua Bagian</button>
+            <button type="button" class="filter-button sim-sec-filter" onclick="filterSimGroup('part1', this)">Bagian 1: Moji・Goi・Bunpou &amp; Dokkai</button>
+            <button type="button" class="filter-button sim-sec-filter" onclick="filterSimGroup('part2', this)">Bagian 2: Choukai (Menyimak)</button>
+        <?php else: ?>
+            <button type="button" class="filter-button active sim-sec-filter" onclick="filterSimGroup('all', this)">Semua Bagian</button>
+            <button type="button" class="filter-button sim-sec-filter" onclick="filterSimGroup('moji_goi', this)">Bagian 1: Moji-Goi</button>
+            <button type="button" class="filter-button sim-sec-filter" onclick="filterSimGroup('bd', this)">Bagian 2: Bunpou &amp; Dokkai</button>
+            <button type="button" class="filter-button sim-sec-filter" onclick="filterSimGroup('choukai', this)">Bagian 3: Choukai</button>
+        <?php endif; ?>
+    </div>
 
     <form id="jlptExamForm" method="post" action="<?= site_url('jlpt/' . $level . '/submit') ?>">
         <?= csrf_field() ?>
@@ -26,8 +42,13 @@
 
         <div class="exam-layout">
             <div>
-                <?php foreach ($questions as $idx => $q): ?>
-                    <article class="exam-question-card" id="soal-<?= $idx + 1 ?>" data-q-index="<?= $idx + 1 ?>">
+                <?php foreach ($questions as $idx => $q):
+                    $secCode = (string) ($q['section'] ?? 'moji_goi');
+                    $simGroup = $isTwoSections
+                        ? ($secCode === 'choukai' ? 'part2' : 'part1')
+                        : (in_array($secCode, ['bunpou', 'dokkai'], true) ? 'bd' : $secCode);
+                ?>
+                    <article class="exam-question-card sim-q-card" id="soal-<?= $idx + 1 ?>" data-q-index="<?= $idx + 1 ?>" data-simgroup="<?= esc($simGroup) ?>">
                         <div class="vocab-head" style="justify-content:space-between;">
                             <div class="vocab-head">
                                 <span class="function-num"><?= $idx + 1 ?></span>
@@ -88,6 +109,15 @@
     </form>
 </main>
 
+<script>
+function filterSimGroup(group, btn) {
+    document.querySelectorAll('.sim-sec-filter').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('.sim-q-card').forEach(card => {
+        card.style.display = (group === 'all' || card.dataset.simgroup === group) ? 'block' : 'none';
+    });
+}
+</script>
 <script src="<?= base_url('assets/js/modules.js') ?>"></script>
 </body>
 </html>

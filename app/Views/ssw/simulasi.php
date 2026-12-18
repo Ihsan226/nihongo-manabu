@@ -13,9 +13,9 @@
         <div>
             <a class="back-link" href="<?= site_url('ssw?sektor=' . $sector) ?>">← Kembali ke SSW Hub</a>
             <h1 style="margin:4px 0 0;">Simulasi Ujian SSW: <?= esc($sectorMeta['title']) ?></h1>
-            <small style="color:var(--muted);">Mode Latihan Santai (20 soal campuran · <?= esc($totalMinutes) ?> menit · Tanpa kamera/GPS)</small>
+            <small style="color:var(--muted);">Simulasi Santai / CBT Mock Practice (20 soal campuran · <?= esc($totalMinutes) ?> menit · Tanpa kamera/GPS; bukan ujian atau sertifikat negara)</small>
         </div>
-        <div class="romaji-pill" id="simTimer" style="font-size:1.1rem; font-family:monospace;">30:00</div>
+        <div class="romaji-pill" id="simTimer" style="font-size:1.1rem; font-family:monospace;"><?= sprintf('%02d:%02d', intdiv((int) $totalMinutes, 60), (int) $totalMinutes % 60) ?></div>
     </div>
 
     <form id="simForm" method="post" action="<?= site_url('ssw/' . $sector . '/submit') ?>">

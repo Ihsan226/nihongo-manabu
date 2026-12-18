@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Models\JlptModel;
+use App\Libraries\DailyPracticeService;
+use App\Libraries\VideoLearningFetcher;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -19,6 +21,17 @@ class JlptController extends BaseController
         $userId = (int) (session()->get('user_id') ?? 0);
         $level = $this->normalizeLevel($this->request->getGet('level') ?? 'N5');
         $model = new JlptModel();
+        $practice = new DailyPracticeService();
+        $videoFetcher = new VideoLearningFetcher();
+        $learningVideos = $videoFetcher->getVideos('jlpt');
+        foreach ($learningVideos as &$video) {
+            $video['watched'] = $userId > 0 && $videoFetcher->wasWatched($userId, $video['id'], 'jlpt');
+        }
+        unset($video);
+        $dailyLog = $userId > 0 ? $practice->getTodayLog($userId, 'jlpt') : null;
+        if ($dailyLog !== null && $dailyLog['level_or_sector'] !== $level) {
+            $dailyLog = null;
+        }
 
         return view('jlpt/index', [
             'level'        => $level,
@@ -27,6 +40,9 @@ class JlptController extends BaseController
             'stats'        => $model->getLevelStats($level),
             'mistakeCount' => $model->getMistakeCount($userId),
             'recent'       => $model->getRecentResults(5, $userId),
+            'dailyLog'     => $dailyLog,
+            'dailyStreak'  => $userId > 0 ? $practice->getStreak($userId, 'jlpt') : 0,
+            'learningVideos' => $learningVideos,
         ]);
     }
 
@@ -104,7 +120,10 @@ class JlptController extends BaseController
 
         $fetcher = new \App\Libraries\JlptQuestionFetcher();
         $packet  = $fetcher->buildOfficialExamPacket($lvl);
-        $allQuestions = array_merge($packet['sesi_1'], $packet['sesi_2'], $packet['sesi_3']);
+        $allQuestions = [];
+        foreach ($packet as $secQuestions) {
+            $allQuestions = array_merge($allQuestions, $secQuestions);
+        }
 
         $regNumber = 'SIM-JLPT-' . $lvl . '-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 4));
         session()->set("official_exam_{$lvl}", [
@@ -341,6 +360,14 @@ class JlptController extends BaseController
         }
 
         $rules = $model->getExamRules($result['level']);
+        $isTwoSessions = in_array($result['level'], ['N2', 'N1'], true);
+        $scoreComponents = $model->getDisplayScoreComponents($result);
+        if ($isTwoSessions && !str_contains((string) ($result['status'] ?? ''), 'DISKUALIFIKASI')) {
+            $result['lulus'] = (int) $result['skor_total'] >= (int) $rules['pass_total']
+                && $scoreComponents['gengo_chishiki'] >= (int) $rules['kijunten']
+                && $scoreComponents['dokkai'] >= (int) $rules['kijunten']
+                && $scoreComponents['choukai'] >= (int) $rules['kijunten'];
+        }
 
         // Hitung topik terlemah dari detail_list
         $weakTopics = [];
@@ -388,6 +415,8 @@ class JlptController extends BaseController
         return view('jlpt/evaluasi', [
             'result'     => $result,
             'rules'      => $rules,
+            'isTwoSessions' => $isTwoSessions,
+            'scoreComponents' => $scoreComponents,
             'weakTopics' => array_slice($weakTopics, 0, 4),
             'userName'   => $userName,
             'refGrades'  => $refGrades,

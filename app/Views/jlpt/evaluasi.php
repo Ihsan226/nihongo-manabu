@@ -2,12 +2,27 @@
 $isResmi = ($result['mode'] ?? '') === 'resmi';
 $isDisqualified = str_contains((string) ($result['status'] ?? ''), 'DISKUALIFIKASI');
 $proctorLog = json_decode((string) ($result['proctoring_log'] ?? '{}'), true) ?: [];
+$gpsLat = trim((string) ($proctorLog['gps_lat'] ?? ''));
+$gpsLng = trim((string) ($proctorLog['gps_lng'] ?? ''));
+$gpsText = $gpsLat !== '' && $gpsLng !== '' ? ' & GPS ' . $gpsLat . ', ' . $gpsLng : ' & GPS Tercatat';
 $kijunten = (int) ($rules['kijunten'] ?? 19);
-$regNo = (string) ($result['registration_number'] ?? ('SIM-JLPT-' . $result['level'] . '-' . date('Ymd', strtotime((string) ($result['created_at'] ?? 'now'))) . '-' . str_pad((string) $result['id'], 4, '0', STR_PAD_LEFT)));
+$rawReg = (string) ($result['registration_number'] ?? '');
+$dateCode = date('Ymd', strtotime((string) ($result['created_at'] ?? 'now')));
+if (preg_match('/^SIM-JLPT-/i', $rawReg) === 1) {
+    $regNo = $rawReg;
+} else {
+    $regNo = 'SIM-JLPT-' . $result['level'] . '-' . $dateCode . '-' . str_pad((string) $result['id'], 6, '0', STR_PAD_LEFT);
+}
 $verifyCode = strtoupper(substr(hash('sha256', $regNo . '|' . ($result['created_at'] ?? '') . '|' . $result['skor_total']), 0, 12));
+$scoreComponents = $scoreComponents ?? [
+    'gengo_chishiki' => (int) ($result['skor_moji_goi'] ?? 0),
+    'dokkai' => (int) ($result['skor_bunpou_dokkai'] ?? 0),
+    'choukai' => (int) ($result['skor_choukai'] ?? 0),
+];
+$scoreSections = $result['section_scores'] ?? $result['waktu_list'] ?? [];
 $proctorVerifiedText = $isDisqualified
     ? 'Disqualified (' . ($proctorLog['reason'] ?? 'Pelanggaran') . ')'
-    : ('Verified (' . (!empty($proctorLog['camera_verified']) ? 'Kamera Aktif' : 'Kamera Terverifikasi') . (!empty($proctorLog['gps_lat']) ? ' & GPS ' . $proctorLog['gps_lat'] . ', ' . $proctorLog['gps_lng'] : ' & GPS Terverifikasi') . ')');
+    : ($isResmi ? 'Verified (Kamera Aktif' . $gpsText . ')' : 'Simulasi santai · tanpa proctor');
 ?>
 <!doctype html>
 <html lang="id">
@@ -22,29 +37,28 @@ $proctorVerifiedText = $isDisqualified
 <main class="shell module-page">
     <a class="back-link no-print" href="<?= site_url('jlpt?level=' . $result['level']) ?>">← Kembali ke Hub JLPT <?= esc($result['level']) ?></a>
 
-    <?php if ($isResmi): ?>
         <div class="cert-actions-bar no-print">
             <div>
-                <strong>Pratinjau Sertifikat Resmi JLPT <?= esc($result['level']) ?></strong>
-                <small style="display:block; color:var(--muted);">Format cetak 1 halaman A4 Portrait presisi (tanpa pembahasan soal).</small>
+                <strong>Pratinjau Sertifikat Hasil Simulasi Intensif JLPT <?= esc($result['level']) ?></strong>
+                <small style="display:block; color:var(--muted);">Laporan simulasi, format cetak 1 halaman A4 Portrait (tanpa pembahasan soal).</small>
             </div>
-            <button type="button" class="button primary" onclick="window.print()">🖨️ Cetak / Unduh Sertifikat Resmi (PDF)</button>
+            <button type="button" class="button primary" onclick="window.print()">🖨️ Cetak / Unduh Laporan Simulasi (PDF)</button>
         </div>
 
-        <section id="officialJlptCertificate" class="jlpt-cert-sheet" aria-label="Sertifikat Resmi JLPT">
+        <section id="officialJlptCertificate" class="jlpt-cert-sheet" aria-label="Sertifikat Hasil Simulasi Intensif JLPT">
             <div class="jlpt-cert-inner">
                 <div class="jlpt-cert-watermark" aria-hidden="true">日本語能力試験</div>
 
                 <header class="jlpt-cert-header">
                     <div class="jlpt-cert-meta-row">
-                        <span class="jlpt-cert-issuer">NIHONGO MANABU · INTERNAL MOCK EXAM SCORE REPORT</span>
+                        <span class="jlpt-cert-issuer">NIHONGO MANABU · SERTIFIKAT HASIL SIMULASI INTENSIF</span>
                         <span class="jlpt-cert-no">
                             No. <strong><?= esc($regNo) ?></strong><br>
                             Tanggal Simulasi: <strong><?= esc(date('d M Y', strtotime((string) ($result['created_at'] ?? 'now')))) ?></strong>
                         </span>
                     </div>
                     <h1 class="jlpt-cert-title-jp">日本語能力試験 模擬試験成績記録書</h1>
-                    <p class="jlpt-cert-title-en">MOCK TEST SCORE REPORT — SIMULASI STANDAR RESMI JLPT (<?= esc($result['level']) ?>)</p>
+                    <p class="jlpt-cert-title-en">INTENSIVE SIMULATION TEST SCORE REPORT — SIMULASI STANDAR RESMI JLPT (<?= esc($result['level']) ?>)</p>
                 </header>
 
                 <table class="jlpt-cert-table jlpt-cert-identity">
@@ -72,7 +86,9 @@ $proctorVerifiedText = $isDisqualified
                     </tbody>
                 </table>
 
-                <h2 class="jlpt-cert-sec-heading">得点区分別得点・総合得点 / Scores by Scoring Section &amp; Total Score</h2>
+                <h2 class="jlpt-cert-sec-heading">
+                    得点区分別得点・総合得点 / Scores by Scoring Section (<?= $isTwoSessions ? '2 Sesi Simulasi: Gengo Chishiki & Dokkai + Choukai' : '3 Sesi Simulasi' ?>)
+                </h2>
                 <table class="jlpt-cert-table jlpt-cert-scores">
                     <thead>
                         <tr>
@@ -83,28 +99,48 @@ $proctorVerifiedText = $isDisqualified
                         </tr>
                     </thead>
                     <tbody>
+                        <?php if ($isTwoSessions): ?>
+                        <tr>
+                            <td>
+                                Sesi 1 — Gengo Chishiki (Moji・Goi・Bunpou) &amp; Dokkai / 言語知識・読解
+                                <small style="display:block; color:var(--muted);">
+                                    Rincian: Gengo Chishiki <?= esc($scoreComponents['gengo_chishiki']) ?>/60 · Dokkai <?= esc($scoreComponents['dokkai']) ?>/60
+                                </small>
+                            </td>
+                            <td class="num-cell"><?= esc($scoreComponents['gengo_chishiki'] + $scoreComponents['dokkai']) ?></td>
+                            <td class="num-cell">120</td>
+                            <td class="num-cell"><?= esc($kijunten) ?> / 60</td>
+                        </tr>
+                        <tr>
+                            <td>Sesi 2 — Menyimak (Choukai) / 聴解</td>
+                            <td class="num-cell"><?= esc($scoreComponents['choukai']) ?></td>
+                            <td class="num-cell">60</td>
+                            <td class="num-cell"><?= esc($kijunten) ?> / 60</td>
+                        </tr>
+                        <?php else: ?>
                         <tr>
                             <td>Pengetahuan Bahasa (Moji・Goi・Bunpou) / 言語知識（文字・語彙・文法）</td>
-                            <td class="num-cell"><?= esc($result['skor_moji_goi']) ?></td>
+                            <td class="num-cell"><?= esc($scoreComponents['gengo_chishiki']) ?></td>
                             <td class="num-cell">60</td>
                             <td class="num-cell"><?= esc($kijunten) ?> / 60</td>
                         </tr>
                         <tr>
                             <td>Membaca (Dokkai) / 読解</td>
-                            <td class="num-cell"><?= esc($result['skor_bunpou_dokkai']) ?></td>
+                            <td class="num-cell"><?= esc($scoreComponents['dokkai']) ?></td>
                             <td class="num-cell">60</td>
                             <td class="num-cell"><?= esc($kijunten) ?> / 60</td>
                         </tr>
                         <tr>
-                            <td>Menyimak (Choukai) / 聴解</td>
-                            <td class="num-cell"><?= esc($result['skor_choukai']) ?></td>
+                            <td>Sesi 3 — Menyimak (Choukai) / 聴解</td>
+                            <td class="num-cell"><?= esc($scoreComponents['choukai']) ?></td>
                             <td class="num-cell">60</td>
                             <td class="num-cell"><?= esc($kijunten) ?> / 60</td>
                         </tr>
+                        <?php endif; ?>
                     </tbody>
                     <tfoot>
                         <tr>
-                            <th>Total Skor (Total Scaled Score / 総合得点)</th>
+                            <th>Total Skor (Total Scaled Score / 総合得点 · Alokasi <?= esc($rules['total_minutes']) ?> Menit)</th>
                             <th class="num-cell total-num"><?= esc($result['skor_total']) ?></th>
                             <th class="num-cell">180</th>
                             <th class="num-cell">Ambang Lulus: <?= esc($rules['pass_total']) ?> / 180</th>
@@ -134,7 +170,7 @@ $proctorVerifiedText = $isDisqualified
                 <footer class="jlpt-cert-footer">
                     <div class="jlpt-cert-auth-text">
                         <p>
-                            Dokumen ini adalah hasil <strong>Simulasi Standar Resmi (Mock Test Score Report)</strong> JLPT Level <?= esc($result['level']) ?> yang diterbitkan secara internal oleh <strong>Nihongo Manabu</strong> sebagai tolok ukur kesiapan belajar, dan <strong>bukan sertifikat resmi</strong> dari Japan Foundation maupun JEES.
+                            Dokumen ini adalah <strong>Sertifikat Hasil Simulasi Intensif / Mock Test Score Report</strong> JLPT Level <?= esc($result['level']) ?> yang diterbitkan secara internal oleh <strong>Nihongo Manabu</strong> sebagai tolok ukur kesiapan belajar, dan <strong>bukan sertifikat resmi</strong> dari Japan Foundation maupun JEES.
                         </p>
                         <div class="jlpt-cert-verify-code">Kode Verifikasi Simulasi: <code><?= esc($verifyCode) ?></code></div>
                     </div>
@@ -150,15 +186,14 @@ $proctorVerifiedText = $isDisqualified
                 </footer>
             </div>
         </section>
-    <?php endif; ?>
 
     <section class="eval-hero no-print">
         <div>
-            <p class="eyebrow">Hasil <?= $isResmi ? 'Ujian Resmi (Scaled Score)' : 'Simulasi' ?> JLPT <?= esc($result['level']) ?></p>
+            <p class="eyebrow">Hasil <?= $isResmi ? 'Simulasi Standar Resmi (Scaled Score)' : 'Simulasi Intensif' ?> JLPT <?= esc($result['level']) ?></p>
             <div class="eval-score"><?= esc($result['skor_total']) ?> <span style="font-size:1.3rem; color:var(--muted);">/ 180</span></div>
             <p style="margin:8px 0 0; color:var(--muted);">
                 Ambang lulus total: <strong><?= esc($rules['pass_total']) ?>/180</strong> (Kijunten min. <?= esc($kijunten) ?>/60 per bagian) ·
-                Durasi: <strong><?= esc(gmdate('i\m s\d', (int) $result['durasi_detik'])) ?></strong>
+                Alokasi: <strong><?= esc($rules['total_minutes']) ?> menit</strong> · Waktu pengerjaan: <strong><?= esc(gmdate('i\m s\d', (int) $result['durasi_detik'])) ?></strong>
             </p>
             <?php if ($isDisqualified): ?>
                 <p style="color:#C84337; font-weight:700; margin:6px 0 0;">
@@ -176,7 +211,19 @@ $proctorVerifiedText = $isDisqualified
         </div>
     </section>
 
-    <section class="stats no-print" aria-label="Breakdown Skor Per Seksi">
+    <section class="stats no-print" aria-label="Breakdown Skor Per Sesi">
+        <?php if ($isTwoSessions): ?>
+            <article class="stat-card">
+                <span class="stat-label">Sesi 1 — Gengo Chishiki &amp; Dokkai</span>
+                <strong style="font-size:1.05rem;">Gengo Chishiki: <?= esc($scoreComponents['gengo_chishiki']) ?> / 60</strong>
+                <small>Dokkai: <?= esc($scoreComponents['dokkai']) ?> / 60 · N2/N1 menampilkan tiga komponen scaled score.</small>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Sesi 2 — Choukai</span>
+                <strong><?= esc($scoreComponents['choukai']) ?> / 60</strong>
+                <small>Alokasi sesi: <?= esc($isTwoSessions ? $rules['session_timers']['sesi_2'] : 0) ?> menit.</small>
+            </article>
+        <?php else: ?>
         <article class="stat-card">
             <span class="stat-label"><?= $isResmi ? 'Moji・Goi &amp; Bunpou' : 'Moji・Goi (Kosakata &amp; Kanji)' ?></span>
             <strong><?= esc($result['skor_moji_goi']) ?> / 60</strong>
@@ -200,6 +247,7 @@ $proctorVerifiedText = $isDisqualified
             <strong><?= esc($result['skor_choukai']) ?> / 60</strong>
             <small>Benar: <?= esc($result['waktu_list']['choukai']['correct'] ?? 0) ?> / <?= esc($result['waktu_list']['choukai']['total'] ?? 0) ?> soal (Min: <?= esc($kijunten) ?>/60)</small>
         </article>
+        <?php endif; ?>
     </section>
 
     <?php if ($weakTopics !== []): ?>

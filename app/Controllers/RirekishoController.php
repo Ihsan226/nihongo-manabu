@@ -5,6 +5,8 @@ namespace App\Controllers;
 use App\Models\RirekishoModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
 
 class RirekishoController extends BaseController
 {
@@ -15,11 +17,26 @@ class RirekishoController extends BaseController
             return redirect()->to(site_url('login'));
         }
 
-        $draft = (new RirekishoModel())->findByUserId($userId);
+        $model = new RirekishoModel();
+        $documents = $model->getAllByUserId($userId);
         $user = (new UserModel())->find($userId);
+
+        $isNew = $this->request->getGet('new') === '1';
+        $editId = (int) ($this->request->getGet('edit') ?? 0);
+
+        $draft = null;
+        if (!$isNew) {
+            if ($editId > 0) {
+                $draft = $model->findByIdForUser($editId, $userId);
+            } elseif ($documents !== []) {
+                $draft = $model->findByIdForUser((int) $documents[0]['id'], $userId);
+            }
+        }
 
         if ($draft === null) {
             $draft = [
+                'id'                => null,
+                'judul_dokumen'     => 'Rirekisho Utama',
                 'nama_kanji'        => $user['nama'] ?? '',
                 'nama_furigana'     => '',
                 'tanggal_lahir'     => '',
@@ -42,7 +59,11 @@ class RirekishoController extends BaseController
             ];
         }
 
-        return view('rirekisho/index', ['draft' => $draft]);
+        return view('rirekisho/index', [
+            'draft'     => $draft,
+            'documents' => $documents,
+            'isNew'     => $isNew,
+        ]);
     }
 
     public function save(): RedirectResponse
@@ -53,7 +74,8 @@ class RirekishoController extends BaseController
         }
 
         $model = new RirekishoModel();
-        $existing = $model->where('user_id', $userId)->first();
+        $rirekishoId = (int) ($this->request->getPost('rirekisho_id') ?? 0);
+        $existing = $rirekishoId > 0 ? $model->findByIdForUser($rirekishoId, $userId) : null;
         $fotoUrl = $existing['foto_url'] ?? '';
 
         // Validasi & upload foto formal opsional ke public/uploads/rirekisho/
@@ -66,7 +88,7 @@ class RirekishoController extends BaseController
                 if (!is_dir($uploadDir)) {
                     mkdir($uploadDir, 0755, true);
                 }
-                $newName = 'foto_' . $userId . '_' . time() . '.' . $file->getExtension();
+                $newName = 'foto_' . $userId . '_' . time() . '_' . bin2hex(random_bytes(2)) . '.' . $file->getExtension();
                 $file->move($uploadDir, $newName);
                 $fotoUrl = 'uploads/rirekisho/' . $newName;
             } else {
@@ -110,8 +132,15 @@ class RirekishoController extends BaseController
             (array) $this->request->getPost('lic_status')
         );
 
+        $judul = trim((string) $this->request->getPost('judul_dokumen'));
+        if ($judul === '') {
+            $judul = 'Rirekisho ' . date('d/m/Y H:i');
+        }
+
+        $now = date('Y-m-d H:i:s');
         $data = [
             'user_id'           => $userId,
+            'judul_dokumen'     => $judul,
             'nama_kanji'        => trim((string) $this->request->getPost('nama_kanji')),
             'nama_furigana'     => trim((string) $this->request->getPost('nama_furigana')),
             'tanggal_lahir'     => $this->request->getPost('tanggal_lahir') ?: null,
@@ -131,30 +160,222 @@ class RirekishoController extends BaseController
             'shibou_douki'      => trim((string) $this->request->getPost('shibou_douki')),
             'tokugi'            => trim((string) $this->request->getPost('tokugi')),
             'permintaan_khusus' => trim((string) $this->request->getPost('permintaan_khusus')),
-            'updated_at'        => date('Y-m-d H:i:s'),
+            'updated_at'        => $now,
         ];
 
         if ($existing !== null) {
             $model->update($existing['id'], $data);
+            $savedId = (int) $existing['id'];
         } else {
+            $data['created_at'] = $now;
             $model->insert($data);
+            $savedId = (int) $model->getInsertID();
         }
 
-        return redirect()->to(site_url('rirekisho'))->with('success', 'Draf Rirekisho berhasil disimpan!');
+        if ($this->request->getPost('action_mode') === 'preview') {
+            return redirect()->to(site_url('rirekisho/preview/' . $savedId));
+        }
+
+        return redirect()->to(site_url('rirekisho?edit=' . $savedId))->with('success', 'Dokumen Rirekisho "' . $judul . '" berhasil disimpan!');
     }
 
-    public function preview(): string|RedirectResponse
+    public function preview(?int $id = null): string|RedirectResponse
     {
         $userId = (int) (session()->get('user_id') ?? 0);
         if ($userId <= 0) {
             return redirect()->to(site_url('login'));
         }
 
-        $draft = (new RirekishoModel())->findByUserId($userId);
+        $model = new RirekishoModel();
+        $draft = $id !== null && $id > 0
+            ? $model->findByIdForUser($id, $userId)
+            : $model->findByUserId($userId);
+
         if ($draft === null) {
             return redirect()->to(site_url('rirekisho'))->with('error', 'Simpan data CV Anda terlebih dahulu sebelum melihat pratinjau JIS.');
         }
 
         return view('rirekisho/preview', ['r' => $draft]);
+    }
+
+    public function delete(int $id): RedirectResponse
+    {
+        $userId = (int) (session()->get('user_id') ?? 0);
+        if ($userId <= 0) {
+            return redirect()->to(site_url('login'));
+        }
+
+        (new RirekishoModel())->deleteForUser($id, $userId);
+        return redirect()->to(site_url('rirekisho'))->with('success', 'Dokumen Rirekisho berhasil dihapus.');
+    }
+
+    public function translate(): ResponseInterface
+    {
+        $payload = $this->request->getJSON(true);
+        $text = trim((string) ($payload['text'] ?? $this->request->getPost('text') ?? ''));
+        $mode = trim((string) ($payload['mode'] ?? $this->request->getPost('mode') ?? 'translate'));
+
+        if ($text === '') {
+            return $this->response->setJSON(['ok' => false, 'message' => 'Teks masih kosong.']);
+        }
+
+        if ($mode === 'katakana') {
+            return $this->response->setJSON([
+                'ok'         => true,
+                'translated' => $this->toKatakana($text),
+                'source'     => 'katakana_converter',
+            ]);
+        }
+
+        // Terjemahkan via MyMemory Translated API (ID -> JA) dengan fallback lokal
+        $translated = $this->callMyMemoryApi($text);
+        $source = 'mymemory_api';
+
+        if ($translated === '') {
+            $translated = $this->localPhraseFallback($text);
+            $source = 'local_fallback';
+        }
+
+        return $this->response->setJSON([
+            'ok'         => true,
+            'translated' => $translated,
+            'source'     => $source,
+        ]);
+    }
+
+    private function callMyMemoryApi(string $text): string
+    {
+        $url = 'https://api.mymemory.translated.net/get?q=' . urlencode($text) . '&langpair=id|ja';
+        try {
+            $client = Services::curlrequest(['timeout' => 4, 'connect_timeout' => 3]);
+            $res = $client->get($url, ['headers' => ['Accept' => 'application/json']]);
+            if ($res->getStatusCode() === 200) {
+                $json = json_decode($res->getBody(), true);
+                $out = trim((string) ($json['responseData']['translatedText'] ?? ''));
+                if ($out !== '' && stripos($out, 'MYMEMORY WARNING') === false) {
+                    return $out;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback di bawah
+        }
+        return '';
+    }
+
+    private function localPhraseFallback(string $text): string
+    {
+        $dict = [
+            'indonesia'             => 'インドネシア',
+            'jakarta'               => 'ジャカルタ',
+            'bandung'               => 'バンドン',
+            'surabaya'              => 'スラバヤ',
+            'jawa barat'            => '西ジャワ',
+            'jawa tengah'           => '中部ジャワ',
+            'jawa timur'            => '東ジャワ',
+            'teknik informatika'    => '情報工学',
+            'sistem informasi'      => '情報システム',
+            'teknik mesin'          => '機械工学',
+            'teknik elektro'        => '電気工学',
+            'ekonomi'               => '経済学',
+            'akuntansi'             => '会計学',
+            'smk'                   => '職業高校',
+            'sma'                   => '高等学校',
+            'universitas'           => '大学',
+            'magang'                => '実習生・インターン',
+            'operator produksi'     => '製造オペレーター',
+            'perawat'               => '介護スタッフ',
+            'koki'                  => '調理スタッフ',
+            'pelayan'               => '接客スタッフ',
+            'programmer'            => 'プログラマー',
+            'pengembang perangkat lunak' => 'ソフトウェアエンジニア',
+            'disiplin'              => '規律正しい',
+            'pekerja keras'         => '努力家',
+            'bertanggung jawab'     => '責任感が強い',
+            'kerja sama tim'        => 'チームワーク',
+            'saya ingin bekerja di jepang' => '日本で働きたいと考えております。',
+            'sesuai ketentuan perusahaan'  => '貴社の規定に従います。',
+        ];
+
+        $lower = mb_strtolower(trim($text), 'UTF-8');
+        if (isset($dict[$lower])) {
+            return $dict[$lower];
+        }
+
+        $result = $text;
+        foreach ($dict as $id => $jp) {
+            $result = preg_replace('/\b' . preg_quote($id, '/') . '\b/iu', $jp, (string) $result);
+        }
+        if ($result !== $text) {
+            return $result;
+        }
+
+        return $this->toKatakana($text);
+    }
+
+    private function toKatakana(string $text): string
+    {
+        $map = [
+            'kya'=>'キャ','kyu'=>'キュ','kyo'=>'キョ','sha'=>'シャ','shu'=>'シュ','sho'=>'ショ',
+            'cha'=>'チャ','chu'=>'チュ','cho'=>'チョ','nya'=>'ニャ','nyu'=>'ニュ','nyo'=>'ニョ',
+            'hya'=>'ヒャ','hyu'=>'ヒュ','hyo'=>'ヒョ','mya'=>'ミャ','myu'=>'ミュ','myo'=>'ミョ',
+            'rya'=>'リャ','ryu'=>'リュ','ryo'=>'リョ','gya'=>'ギャ','gyu'=>'ギュ','gyo'=>'ギョ',
+            'jya'=>'ジャ','jyu'=>'ジュ','jyo'=>'ジョ','bya'=>'ビャ','byu'=>'ビュ','byo'=>'ビョ',
+            'pya'=>'ピャ','pyu'=>'ピュ','pyo'=>'ピョ','sy'=>'シ','ti'=>'ティ','di'=>'ディ',
+            'tsu'=>'ツ','shi'=>'シ','chi'=>'チ','fu'=>'フ','hu'=>'フ','ja'=>'ジャ','ju'=>'ジュ','jo'=>'ジョ',
+            'ka'=>'カ','ki'=>'キ','ku'=>'ク','ke'=>'ケ','ko'=>'コ',
+            'sa'=>'サ','si'=>'シ','su'=>'ス','se'=>'セ','so'=>'ソ',
+            'ta'=>'タ','tu'=>'ツ','te'=>'テ','to'=>'ト',
+            'na'=>'ナ','ni'=>'ニ','nu'=>'ヌ','ne'=>'ネ','no'=>'ノ',
+            'ha'=>'ハ','hi'=>'ヒ','he'=>'ヘ','ho'=>'ホ',
+            'ma'=>'マ','mi'=>'ミ','mu'=>'ム','me'=>'メ','mo'=>'モ',
+            'ya'=>'ヤ','yu'=>'ユ','yo'=>'ヨ',
+            'ra'=>'ラ','ri'=>'リ','ru'=>'ル','re'=>'レ','ro'=>'ロ',
+            'wa'=>'ワ','wi'=>'ウィ','we'=>'ウェ','wo'=>'ウォ',
+            'ga'=>'ガ','gi'=>'ギ','gu'=>'グ','ge'=>'ゲ','go'=>'ゴ',
+            'za'=>'ザ','zi'=>'ジ','ji'=>'ジ','zu'=>'ズ','ze'=>'ゼ','zo'=>'ゾ',
+            'da'=>'ダ','du'=>'ドゥ','de'=>'デ','do'=>'ド',
+            'ba'=>'バ','bi'=>'ビ','bu'=>'ブ','be'=>'ベ','bo'=>'ボ',
+            'pa'=>'パ','pi'=>'ピ','pu'=>'プ','pe'=>'ペ','po'=>'ポ',
+            'fa'=>'ファ','fi'=>'フィ','fe'=>'フェ','fo'=>'フォ',
+            'va'=>'ヴァ','vi'=>'ヴィ','vu'=>'ヴ','ve'=>'ヴェ','vo'=>'ヴォ',
+            'la'=>'ラ','li'=>'リ','lu'=>'ル','le'=>'レ','lo'=>'ロ',
+            'ca'=>'カ','ci'=>'チ','cu'=>'ク','ce'=>'セ','co'=>'コ',
+            'a'=>'ア','i'=>'イ','u'=>'ウ','e'=>'エ','o'=>'オ',
+            'n'=>'ン','m'=>'ム','k'=>'ク','s'=>'ス','t'=>'ト','r'=>'ル','p'=>'プ','b'=>'ブ','d'=>'ド','g'=>'グ','f'=>'フ','h'=>'フ','j'=>'ジ','l'=>'ル','v'=>'ヴ','y'=>'イ','z'=>'ズ','c'=>'ク','w'=>'ウ',
+        ];
+
+        $words = preg_split('/\s+/', trim($text)) ?: [];
+        $outWords = [];
+        foreach ($words as $word) {
+            $w = mb_strtolower($word, 'UTF-8');
+            $res = '';
+            $len = strlen($w);
+            $i = 0;
+            while ($i < $len) {
+                $ch = $w[$i];
+                if (!ctype_alpha($ch)) {
+                    $res .= $ch;
+                    $i++;
+                    continue;
+                }
+                $matched = false;
+                foreach ([3, 2, 1] as $step) {
+                    if ($i + $step <= $len) {
+                        $sub = substr($w, $i, $step);
+                        if (isset($map[$sub])) {
+                            $res .= $map[$sub];
+                            $i += $step;
+                            $matched = true;
+                            break;
+                        }
+                    }
+                }
+                if (!$matched) {
+                    $i++;
+                }
+            }
+            $outWords[] = $res;
+        }
+        return implode(' ', $outWords);
     }
 }
