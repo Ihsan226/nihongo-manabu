@@ -1642,3 +1642,62 @@ body {
     .ai-tutor-compose textarea { min-height:84px; }
     .ai-tutor-compose .button { width:100%; }
 }
+
+/* === COMPACT / MINIMALIS (20 Des 2026) ===
+   Override terukur: ikon, font, dan padding diperkecil agar tampilan
+   hosting terasa seringan localhost. Fungsi dan isi tidak berubah. */
+
+/* Navigasi atas lebih ramping */
+.header-inner { min-height:52px; padding:0 20px; gap:12px; }
+.brand { gap:8px; font-size:.95rem; }
+.brand-mark { width:30px; height:30px; border-radius:8px; font-size:17px; }
+.nav { gap:2px; }
+.nav a, .nav-drop-btn { padding:5px 8px; font-size:.84rem; border-radius:7px; }
+
+/* Wadah halaman lebih rapat */
+.shell, .home-container { padding-left:20px; padding-right:20px; }
+.dashboard, .dashboard.home-container { padding:18px 20px 44px; }
+.eyebrow { font-size:.7rem; margin-bottom:6px; }
+
+/* Tombol lebih kecil */
+.button { min-height:38px; padding:7px 14px; border-radius:9px; font-size:.9rem; }
+
+/* Kartu beranda: SRS, Daily Drill, Streak, Kesiapan, Misi */
+.srs-banner { padding:12px 16px; border-radius:14px; margin-bottom:12px; gap:10px; }
+.streak-grid { gap:12px; margin-bottom:12px; }
+.jlpt-item-card { padding:13px 15px; border-radius:12px; }
+.quest-grid { gap:10px; }
+.dashboard h2 { font-size:1.15rem !important; }
+.streak-grid h2 { font-size:1.35rem !important; }
+.week-dots { gap:6px; margin-top:10px; }
+.week-day { padding:6px 3px; border-radius:8px; font-size:.7rem; }
+.week-day i { font-size:.9rem; }
+.progress-track { height:7px; }
+.readiness-list { gap:6px; margin-top:9px; }
+.readiness-row { font-size:.8rem; gap:8px; }
+
+/* Hero, statistik, dan daftar pelajaran lebih ringkas */
+.hero { min-height:230px; padding:clamp(20px,4vw,40px); border-radius:18px; }
+.hero h1 { font-size:clamp(1.9rem,4.5vw,3.2rem); margin-bottom:10px; }
+.hero > p:not(.eyebrow) { font-size:1rem; }
+.stats { gap:12px; margin:12px 0 30px; }
+.stat-card { min-height:104px; padding:14px 13px; border-radius:13px; }
+.stat-card strong { margin:8px 0 3px; font-size:1.7rem; }
+.lesson-list h2, .page-heading h1 { font-size:clamp(1.5rem,3vw,2.1rem); }
+.lesson-card { grid-template-columns:52px 1fr auto; gap:12px; padding:10px 12px; border-radius:12px; }
+.lesson-glyph { height:52px; border-radius:10px; font-size:1.55rem; }
+.lesson-arrow { font-size:1.2rem; padding-right:6px; }
+
+/* Tombol Sensei AI lebih kecil */
+.ai-tutor-widget { right:16px; bottom:16px; }
+.ai-tutor-launcher { min-height:42px; gap:7px; padding:0 13px; font-size:.85rem; }
+.ai-tutor-launcher svg { width:19px; height:19px; }
+.ai-tutor-widget-panel { bottom:52px; }
+
+@media (max-width:768px) {
+    .header-inner { padding:0 14px; }
+    .shell, .home-container { padding-left:14px; padding-right:14px; }
+    .dashboard, .dashboard.home-container { padding:14px 14px 40px; }
+    .ai-tutor-widget { right:12px; bottom:calc(88px + env(safe-area-inset-bottom)); }
+    .ai-tutor-launcher { min-height:42px; padding:0 12px; font-size:.82rem; }
+}
