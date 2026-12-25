@@ -2,15 +2,15 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk — Nihongo Manabu</title>
+    <title>Masuk — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'login', 'glyph' => 'あ']) ?>
 
-<main class="shell module-page" style="max-width:480px;">
-    <section class="jlpt-item-card" style="padding:28px;">
-        <p class="eyebrow">Akun Nihongo Manabu</p>
+<main class="auth-page-wrap">
+    <section class="jlpt-item-card auth-card">
+        <p class="eyebrow">Akun Nihongo Step</p>
         <h1 style="margin:0 0 8px;">Masuk</h1>
         <p style="color:var(--muted); margin:0 0 18px;">Simpan progres SRS, Daily Streak, XP, dan riwayat JLPT di akun Anda.</p>
 

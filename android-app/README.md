@@ -1,6 +1,6 @@
-# Nihongo Manabu — Android Native WebView Wrapper
+# Nihongo Step — Android Native WebView Wrapper
 
-Proyek Android Gradle (Kotlin, `minSdk 24`, `targetSdk 34`) untuk membungkus aplikasi web **Nihongo Manabu** menjadi file `.apk` yang berjalan melalui jaringan lokal (Wi-Fi / Hotspot).
+Proyek Android Gradle (Kotlin, `minSdk 24`, `targetSdk 34`) untuk membungkus aplikasi web **Nihongo Step** menjadi file `.apk` yang berjalan melalui jaringan lokal (Wi-Fi / Hotspot).
 
 ## Cara Menjalankan Server Lokal di Laptop (Windows)
 1. Pastikan HP dan Laptop terhubung ke **Wi-Fi / Hotspot yang sama**.

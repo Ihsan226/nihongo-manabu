@@ -202,10 +202,22 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
                 </div>
             </section>
         <?php endif; ?>
+
+        <div id="partikelNotesMount"></div>
     </article>
 </main>
 
 <script src="<?= base_url('assets/js/speech-checker.js') ?>"></script>
 <script src="<?= base_url('assets/js/modules.js') ?>"></script>
+<script>
+if (window.NihongoNotes) {
+    window.NihongoNotes.mount(document.getElementById('partikelNotesMount'), {
+        itemType: 'partikel',
+        itemId: <?= json_encode((string) ($item['romaji'] ?? $item['id'] ?? '')) ?>,
+        getUrl: <?= json_encode(site_url('api/notes')) ?>,
+        saveUrl: <?= json_encode(site_url('api/notes/save')) ?>
+    });
+}
+</script>
 </body>
 </html>

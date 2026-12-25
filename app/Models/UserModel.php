@@ -12,6 +12,7 @@ class UserModel extends Model
     protected $allowedFields = [
         'nama', 'email', 'password_hash', 'target_jlpt',
         'target_menit_harian', 'total_xp', 'level_user', 'created_at',
+        'avatar', 'phone', 'target_goal', 'jlpt_target', 'bio',
     ];
 
     public function findByEmail(string $email): ?array

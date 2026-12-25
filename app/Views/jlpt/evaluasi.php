@@ -28,7 +28,7 @@ $proctorVerifiedText = $isDisqualified
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Evaluasi JLPT <?= esc($result['level']) ?> — Nihongo Manabu</title>
+    <title>Evaluasi JLPT <?= esc($result['level']) ?> — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
@@ -51,7 +51,7 @@ $proctorVerifiedText = $isDisqualified
 
                 <header class="jlpt-cert-header">
                     <div class="jlpt-cert-meta-row">
-                        <span class="jlpt-cert-issuer">NIHONGO MANABU · SERTIFIKAT HASIL SIMULASI INTENSIF</span>
+                        <span class="jlpt-cert-issuer">Nihongo Step · SERTIFIKAT HASIL SIMULASI INTENSIF</span>
                         <span class="jlpt-cert-no">
                             No. <strong><?= esc($regNo) ?></strong><br>
                             Tanggal Simulasi: <strong><?= esc(date('d M Y', strtotime((string) ($result['created_at'] ?? 'now')))) ?></strong>
@@ -170,7 +170,7 @@ $proctorVerifiedText = $isDisqualified
                 <footer class="jlpt-cert-footer">
                     <div class="jlpt-cert-auth-text">
                         <p>
-                            Dokumen ini adalah <strong>Sertifikat Hasil Simulasi Intensif / Mock Test Score Report</strong> JLPT Level <?= esc($result['level']) ?> yang diterbitkan secara internal oleh <strong>Nihongo Manabu</strong> sebagai tolok ukur kesiapan belajar, dan <strong>bukan sertifikat resmi</strong> dari Japan Foundation maupun JEES.
+                            Dokumen ini adalah <strong>Sertifikat Hasil Simulasi Intensif / Mock Test Score Report</strong> JLPT Level <?= esc($result['level']) ?> yang diterbitkan secara internal oleh <strong>Nihongo Step</strong> sebagai tolok ukur kesiapan belajar, dan <strong>bukan sertifikat resmi</strong> dari Japan Foundation maupun JEES.
                         </p>
                         <div class="jlpt-cert-verify-code">Kode Verifikasi Simulasi: <code><?= esc($verifyCode) ?></code></div>
                     </div>
@@ -179,8 +179,8 @@ $proctorVerifiedText = $isDisqualified
                             <span>日本語学習<br>模擬試験<br>記録之印</span>
                         </div>
                         <div class="jlpt-cert-signature">
-                            <span class="sig-script">Nihongo Manabu</span>
-                            <small>Koordinator Simulasi · Nihongo Manabu</small>
+                            <span class="sig-script">Nihongo Step</span>
+                            <small>Koordinator Simulasi · Nihongo Step</small>
                         </div>
                     </div>
                 </footer>

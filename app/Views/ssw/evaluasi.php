@@ -10,7 +10,7 @@ $secScores = $result['section_scores'] ?? [];
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Evaluasi SSW <?= esc($sectorMeta['title']) ?> — Nihongo Manabu</title>
+    <title>Evaluasi SSW <?= esc($sectorMeta['title']) ?> — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
     <style>
         @media print {
@@ -48,7 +48,7 @@ $secScores = $result['section_scores'] ?? [];
 
                 <header class="jlpt-cert-header">
                     <div class="jlpt-cert-meta-row">
-                        <span class="jlpt-cert-issuer">NIHONGO MANABU · INTERNAL SSW MOCK EXAM SCORE REPORT</span>
+                        <span class="jlpt-cert-issuer">Nihongo Step · INTERNAL SSW MOCK EXAM SCORE REPORT</span>
                         <span class="jlpt-cert-no">
                             No. <strong><?= esc($regNo) ?></strong><br>
                             Tanggal Simulasi: <strong><?= esc(date('d M Y', strtotime((string) ($result['created_at'] ?? 'now')))) ?></strong>
@@ -117,7 +117,7 @@ $secScores = $result['section_scores'] ?? [];
                 <footer class="jlpt-cert-footer">
                     <div class="jlpt-cert-auth-text">
                         <p>
-                            Dokumen ini adalah hasil <strong>Simulasi Standar Resmi (Mock Test Score Report)</strong> jalur <strong><?= esc($sectorMeta['jp_title']) ?></strong> yang diterbitkan secara internal oleh <strong>Nihongo Manabu</strong> sebagai tolok ukur kesiapan kerja, dan <strong>bukan sertifikat resmi</strong> dari Prometric, Japan Foundation, maupun instansi pemerintah Jepang.
+                            Dokumen ini adalah hasil <strong>Simulasi Standar Resmi (Mock Test Score Report)</strong> jalur <strong><?= esc($sectorMeta['jp_title']) ?></strong> yang diterbitkan secara internal oleh <strong>Nihongo Step</strong> sebagai tolok ukur kesiapan kerja, dan <strong>bukan sertifikat resmi</strong> dari Prometric, Japan Foundation, maupun instansi pemerintah Jepang.
                         </p>
                         <div class="jlpt-cert-verify-code">Kode Verifikasi Simulasi: <code><?= esc($verifyCode) ?></code></div>
                     </div>
@@ -126,8 +126,8 @@ $secScores = $result['section_scores'] ?? [];
                             <span>日本語学習<br>模擬試験<br>記録之印</span>
                         </div>
                         <div class="jlpt-cert-signature">
-                            <span class="sig-script">Nihongo Manabu</span>
-                            <small>Koordinator Simulasi SSW · Nihongo Manabu</small>
+                            <span class="sig-script">Nihongo Step</span>
+                            <small>Koordinator Simulasi SSW · Nihongo Step</small>
                         </div>
                     </div>
                 </footer>

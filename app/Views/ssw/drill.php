@@ -59,6 +59,10 @@
 
 <script>
 function speakJp(text) {
+    if (window.NihongoAudio) {
+        window.NihongoAudio.speak(text, { rate: 0.95 });
+        return;
+    }
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);

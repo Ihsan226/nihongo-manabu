@@ -29,6 +29,7 @@
         const kanjiDrawPad = window.NihongoDrawingPad ? window.NihongoDrawingPad.init({
             canvasId: 'kanjiDrawCanvas',
             clearBtnId: 'kanjiClearBtn',
+            undoBtnId: 'kanjiUndoBtn',
             guideBtnId: 'kanjiGuideBtn',
             animateBtnId: 'kanjiAnimateBtn',
             guideCharId: 'kanjiGuideChar',
@@ -92,6 +93,13 @@
             kanjiSrsButtons.forEach((b) => { b.disabled = false; });
             renderKanjiSrsStatus(String(cell.dataset.id));
             if (kanjiDrawPad) kanjiDrawPad.setCharacter(cell.dataset.karakter || '');
+            const kanjiNotesEl = document.getElementById('kanjiNotesMount');
+            if (kanjiNotesEl && window.NihongoNotes) {
+                window.NihongoNotes.mount(kanjiNotesEl, {
+                    itemType: 'kanji',
+                    itemId: String(cell.dataset.id),
+                });
+            }
         };
 
         kanjiCells.forEach((cell) => {
@@ -195,13 +203,18 @@
         render();
     }
 
-    // === WEB SPEECH API (ja-JP) ===
-    const speakJapanese = (text) => {
-        if (!text || !('speechSynthesis' in window)) return;
+    // === WEB SPEECH API + MOBILE/WEBVIEW FALLBACK (ja-JP) ===
+    const speakJapanese = (text, rate = 0.92) => {
+        if (!text) return;
+        if (window.NihongoAudio) {
+            window.NihongoAudio.speak(text, { rate });
+            return;
+        }
+        if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'ja-JP';
-        utter.rate = 0.92;
+        utter.rate = rate;
         window.speechSynthesis.speak(utter);
     };
 
@@ -209,6 +222,17 @@
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
             speakJapanese(btn.dataset.speak || '');
+        });
+    });
+
+    document.querySelectorAll('.speech-inline-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const row = btn.closest('.vocab-main') || btn.closest('.vocab-row');
+            const resBox = row ? row.querySelector('.speech-result') : null;
+            if (window.NihongoSpeechChecker) {
+                window.NihongoSpeechChecker.check(btn.dataset.target || '', resBox, btn, btn.dataset.alt || '');
+            }
         });
     });
 
@@ -331,6 +355,13 @@
                 vmSpeechBtn.onclick = () => {
                     window.NihongoSpeechChecker?.check(word, vmSpeechResult, vmSpeechBtn, hira);
                 };
+            }
+            const vmNotesEl = document.getElementById('vmNotesMount');
+            if (vmNotesEl && window.NihongoNotes) {
+                window.NihongoNotes.mount(vmNotesEl, {
+                    itemType: 'kosakata',
+                    itemId: id,
+                });
             }
 
             if (gol !== 'other' && window.JapaneseConjugator) {
@@ -708,12 +739,7 @@
         btn.addEventListener('click', () => {
             const script = btn.dataset.script || '';
             const rate = parseFloat(btn.dataset.rate || '1.0') || 1.0;
-            if (!script || !('speechSynthesis' in window)) return;
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(script);
-            utter.lang = 'ja-JP';
-            utter.rate = rate;
-            window.speechSynthesis.speak(utter);
+            speakJapanese(script, rate);
         });
     });
 

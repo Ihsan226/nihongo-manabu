@@ -63,6 +63,8 @@ $routes->post('api/user/activity', 'SrsController::logActivity');
 
 // Simulasi Kaiwa & Mensetsu
 $routes->get('kaiwa', 'KaiwaController::index');
+$routes->get('kaiwa/voice-mensetsu', 'KaiwaController::voiceMensetsu');
+$routes->post('kaiwa/voice-evaluate', 'KaiwaController::voiceEvaluate');
 $routes->get('kaiwa/(:segment)', 'KaiwaController::play/$1');
 
 // Kamus Mini & Pemecah Kalimat (Analyzer)
@@ -88,8 +90,20 @@ $routes->get('rirekisho/preview', 'RirekishoController::preview', ['filter' => '
 $routes->get('rirekisho/preview/(:num)', 'RirekishoController::preview/$1', ['filter' => 'auth']);
 $routes->post('rirekisho/delete/(:num)', 'RirekishoController::delete/$1', ['filter' => 'auth']);
 $routes->post('rirekisho/translate', 'RirekishoController::translate', ['filter' => 'auth']);
+$routes->post('rirekisho/generate-keirekisho', 'RirekishoController::generateKeirekisho', ['filter' => 'auth']);
 
 // Peluang Kerja Jepang / Job Matcher (Informasi & Pencocokan Kompetensi)
 $routes->get('loker', 'LokerController::index');
 $routes->post('loker/save', 'LokerController::toggleSave');
 $routes->get('loker/refresh', 'LokerController::refresh');
+
+// Mini-Reading Dokkai, Persiapan Keberangkatan, Mistake Vault, & Catatan Pribadi
+$routes->get('dokkai', 'DokkaiController::index');
+$routes->get('persiapan-jepang', 'PersiapanController::index');
+$routes->get('persiapan-jepang/kurs', 'PersiapanController::kurs');
+$routes->post('persiapan-jepang/checklist', 'PersiapanController::toggleChecklist');
+$routes->get('mistake-vault', 'MistakeVaultController::index');
+$routes->post('mistake-vault/resolve', 'MistakeVaultController::resolve');
+$routes->post('mistake-vault/explain', 'MistakeVaultController::explain');
+$routes->get('api/notes', 'NotesController::show');
+$routes->post('api/notes/save', 'NotesController::save');

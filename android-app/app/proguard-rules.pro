@@ -1,1 +1,1 @@
-# ProGuard rules for Nihongo Manabu WebView Wrapper
+# ProGuard rules for Nihongo Step WebView Wrapper

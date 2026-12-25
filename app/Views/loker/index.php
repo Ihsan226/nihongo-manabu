@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Peluang Kerja Jepang &amp; Job Matcher — Nihongo Manabu</title>
+    <title>Peluang Kerja Jepang &amp; Job Matcher — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
     <style>
         .loker-profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -163,7 +163,7 @@
     <?php endif; ?>
 
     <div class="loker-disclaimer">
-        <strong>Catatan Informasi:</strong> Fitur Peluang Kerja Jepang ini adalah <strong>media informasi &amp; pencocokan kompetensi belajar</strong> di Nihongo Manabu. Tidak ada pengiriman lamaran internal; gunakan tombol <em>Kunjungi Sumber Resmi</em> untuk melihat informasi resmi pada portal terkait.
+        <strong>Catatan Informasi:</strong> Fitur Peluang Kerja Jepang ini adalah <strong>media informasi &amp; pencocokan kompetensi belajar</strong> di Nihongo Step. Tidak ada pengiriman lamaran internal; gunakan tombol <em>Kunjungi Sumber Resmi</em> untuk melihat informasi resmi pada portal terkait.
     </div>
 </main>
 

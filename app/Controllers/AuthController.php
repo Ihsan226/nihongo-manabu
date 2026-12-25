@@ -76,7 +76,7 @@ class AuthController extends BaseController
             'user_email' => $email,
         ]);
 
-        return redirect()->to(site_url('/'))->with('success', 'Akun berhasil dibuat! Selamat belajar di Nihongo Manabu.');
+        return redirect()->to(site_url('/'))->with('success', 'Akun berhasil dibuat! Selamat belajar di Nihongo Step.');
     }
 
     public function logout(): RedirectResponse

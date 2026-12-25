@@ -19,7 +19,7 @@ $cardsData = array_map(static fn(array $item): array => [
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Flashcard Kosakata — Nihongo Manabu</title>
+    <title>Flashcard Kosakata — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>

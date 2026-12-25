@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kanji JLPT N5 — Nihongo Manabu</title>
+    <title>Kanji JLPT N5 — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
@@ -99,6 +99,7 @@
                                 <button type="button" class="srs-btn easy" data-kanji-srs="easy" disabled>Mudah<small>7/30 hr</small></button>
                             </div>
                         </div>
+                        <div id="kanjiNotesMount"></div>
                     </div>
 
                     <div id="kanjiTabDraw" hidden>
@@ -109,6 +110,7 @@
                             <canvas id="kanjiDrawCanvas" width="240" height="240"></canvas>
                         </div>
                         <div class="draw-controls">
+                            <button type="button" class="button secondary" id="kanjiUndoBtn">↩ Undo</button>
                             <button type="button" class="button secondary" id="kanjiClearBtn">Hapus</button>
                             <button type="button" class="button secondary" id="kanjiGuideBtn">Panduan: On</button>
                             <button type="button" class="button primary" id="kanjiAnimateBtn">▶ Kakijun</button>

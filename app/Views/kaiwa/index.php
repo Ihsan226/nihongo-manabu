@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Simulasi Kaiwa &amp; Mensetsu — Nihongo Manabu</title>
+    <title>Simulasi Kaiwa &amp; Mensetsu — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
@@ -15,6 +15,7 @@
             <h1>Simulasi Kaiwa &amp; Mensetsu</h1>
             <p>Latih percakapan harian dan wawancara kerja (Keigo vs Teineigo vs Kasual) dengan audio ja-JP dan evaluasi kesopanan.</p>
         </div>
+        <a class="button primary" href="<?= site_url('kaiwa/voice-mensetsu') ?>">🎙️ Voice Mensetsu (Sensei AI)</a>
     </section>
 
     <div class="filter-bar" aria-label="Kategori skenario kaiwa">

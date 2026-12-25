@@ -9,7 +9,12 @@
     const speakBtn = document.getElementById('analyzerSpeakBtn');
 
     function speak(text) {
-        if (!text || !('speechSynthesis' in window)) return;
+        if (!text) return;
+        if (window.NihongoAudio) {
+            window.NihongoAudio.speak(text, { rate: 0.92 });
+            return;
+        }
+        if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'ja-JP';

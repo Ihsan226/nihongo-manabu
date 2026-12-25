@@ -5,6 +5,7 @@ window.NihongoDrawingPad = (function () {
 
         const ctx = canvas.getContext('2d');
         const clearBtn = document.getElementById(options.clearBtnId);
+        const undoBtn = options.undoBtnId ? document.getElementById(options.undoBtnId) : null;
         const guideBtn = document.getElementById(options.guideBtnId);
         const animateBtn = document.getElementById(options.animateBtnId);
         const guideCharEl = document.getElementById(options.guideCharId);
@@ -15,6 +16,7 @@ window.NihongoDrawingPad = (function () {
         let showGuide = true;
         let currentChar = '';
         let writer = null;
+        let historyStack = [];
 
         function drawGrid() {
             const w = canvas.width;
@@ -33,8 +35,25 @@ window.NihongoDrawingPad = (function () {
         }
 
         function clearCanvas() {
+            historyStack = [];
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             drawGrid();
+        }
+
+        function saveSnapshot() {
+            try {
+                historyStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+                if (historyStack.length > 25) historyStack.shift();
+            } catch (_) {}
+        }
+
+        function undoStroke() {
+            if (!historyStack.length) {
+                clearCanvas();
+                return;
+            }
+            const prev = historyStack.pop();
+            if (prev) ctx.putImageData(prev, 0, 0);
         }
 
         function getPos(e) {
@@ -51,6 +70,7 @@ window.NihongoDrawingPad = (function () {
 
         function startDraw(e) {
             e.preventDefault();
+            saveSnapshot();
             drawing = true;
             const pos = getPos(e);
             ctx.beginPath();
@@ -83,6 +103,7 @@ window.NihongoDrawingPad = (function () {
         canvas.addEventListener('touchend', endDraw, { passive: false });
 
         clearBtn?.addEventListener('click', clearCanvas);
+        undoBtn?.addEventListener('click', undoStroke);
 
         guideBtn?.addEventListener('click', () => {
             showGuide = !showGuide;

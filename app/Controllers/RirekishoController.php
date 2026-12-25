@@ -243,6 +243,56 @@ class RirekishoController extends BaseController
         ]);
     }
 
+    public function generateKeirekisho(): ResponseInterface
+    {
+        $payload = $this->request->getJSON(true) ?? [];
+        $nama = trim((string) ($payload['nama'] ?? ''));
+        $pendidikan = trim((string) ($payload['pendidikan'] ?? ''));
+        $pengalaman = trim((string) ($payload['pengalaman'] ?? ''));
+        $skill = trim((string) ($payload['skill'] ?? ''));
+        $target = trim((string) ($payload['target'] ?? ''));
+
+        if ($nama === '') {
+            return $this->response->setStatusCode(400)->setJSON(['ok' => false, 'message' => 'Nama wajib diisi.']);
+        }
+
+        // Template lokal yang selalu siap (fallback cepat) + pengayaan Sensei AI jika tersedia
+        $shokumu = "【職務経歴書（SHOKUMU KEIREKISHO）】\n"
+            . "氏名：{$nama}\n"
+            . "希望職種・分野：{$target}\n\n"
+            . "■ 最終学歴・専攻\n{$pendidikan}\n\n"
+            . "■ 職務要約・実務経験\n{$pengalaman}\n\n"
+            . "■ 保有資格・スキル\n{$skill}\n\n"
+            . "■ 自己PR\nこれまで培った経験と責任感を活かし、日本の職場で報連相（報告・連絡・相談）を徹底しながら即戦力として貢献いたします。";
+
+        $desuMasu = "はじめまして、{$nama}と申します。\n"
+            . "{$pendidikan}を卒業しました。これまで{$pengalaman}の経験があります。\n"
+            . "資格・スキルは{$skill}を持っています。\n"
+            . "これから{$target}の分野で、一生懸命頑張りたいと思います。よろしくお願いいたします。";
+
+        $keigo = "本日は貴重なお時間をいただき、誠にありがとうございます。{$nama}と申します。\n"
+            . "私は{$pendidikan}を修了し、これまで{$pengalaman}に従事してまいりました。\n"
+            . "現在、{$skill}を取得しており、{$target}の業務において貴社の発展に貢献いたしたく存じます。\n"
+            . "何卒よろしくお願い申し上げます。";
+
+        // Opsional: jika GEMINI_API_KEY aktif, minta Sensei AI menyempurnakan
+        $apiKey = trim((string) env('GEMINI_API_KEY', ''));
+        if ($apiKey !== '') {
+            $prompt = "Buatkan draf singkat: 1) Shokumu Keirekisho Jepang, 2) Jikoshoukai 1 menit versi Desu/Masu, dan 3) Jikoshoukai 1 menit versi Keigo untuk kandidat: Nama={$nama}, Pendidikan={$pendidikan}, Pengalaman={$pengalaman}, Skill/Sertifikasi={$skill}, Target Bidang={$target}. Pisahkan tiap bagian dengan jelas.";
+            $aiText = (new \App\Libraries\AiTutorService())->generateReply($prompt, 'Shokumu Keirekisho & Jikoshoukai Builder');
+            if ($aiText !== '' && stripos($aiText, 'Sensei AI') === false) {
+                $shokumu = $aiText;
+            }
+        }
+
+        return $this->response->setJSON([
+            'ok'        => true,
+            'shokumu'   => $shokumu,
+            'desu_masu' => $desuMasu,
+            'keigo'     => $keigo,
+        ]);
+    }
+
     private function callMyMemoryApi(string $text): string
     {
         $url = 'https://api.mymemory.translated.net/get?q=' . urlencode($text) . '&langpair=id|ja';

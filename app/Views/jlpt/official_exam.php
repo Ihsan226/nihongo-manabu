@@ -12,8 +12,9 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Simulasi Standar Resmi JLPT <?= esc($level) ?> (Proctored Mock Exam) — Nihongo Manabu</title>
+    <title>Simulasi Standar Resmi JLPT <?= esc($level) ?> (Proctored Mock Exam) — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <script src="<?= base_url('assets/js/tts-audio.js') ?>"></script>
     <style>
         body.proctored-exam { background: #FAF8F5; color: #0F172A; user-select: none; -webkit-user-select: none; }
         .exam-topbar { position: sticky; top: 0; z-index: 90; background: #102039; color: #fff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 3px solid #C84337; }
@@ -52,7 +53,7 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
     <section class="proctor-portal-card" aria-label="Verifikasi Perangkat dan Pengawasan Ujian">
         <header class="proctor-portal-header">
             <div>
-                <p class="proctor-portal-kicker">NIHONGO MANABU MOCK ASSESSMENT · LEVEL <?= esc($level) ?></p>
+                <p class="proctor-portal-kicker">Nihongo Step MOCK ASSESSMENT · LEVEL <?= esc($level) ?></p>
                 <h1 class="proctor-portal-title">Verifikasi Perangkat &amp; Simulasi Standar Resmi JLPT</h1>
             </div>
             <div class="proctor-reg-badge">REG: <?= esc($regNumber) ?></div>
@@ -720,7 +721,7 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
         }
         const script = btn.dataset.script || '';
         const rate = parseFloat(btn.dataset.rate || '1.0');
-        if (!('speechSynthesis' in window) || !script) {
+        if (!script || (!window.NihongoAudio && !('speechSynthesis' in window))) {
             status.textContent = 'Audio TTS tidak tersedia di browser ini.';
             return;
         }
@@ -735,11 +736,15 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
             btn.textContent = `🔊 Putar Audio (Sisa ${sisa}/2)`;
             status.textContent = `Diputar ${plays}x (sisa ${sisa}x)`;
         }
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(script);
-        utter.lang = 'ja-JP';
-        utter.rate = rate;
-        window.speechSynthesis.speak(utter);
+        if (window.NihongoAudio) {
+            window.NihongoAudio.speak(script, { rate });
+        } else {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(script);
+            utter.lang = 'ja-JP';
+            utter.rate = rate;
+            window.speechSynthesis.speak(utter);
+        }
     };
 
     window.markAnswered = function(key) {

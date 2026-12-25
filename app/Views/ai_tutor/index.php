@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sensei AI — Nihongo Manabu</title>
+    <title>Sensei AI — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
@@ -23,7 +23,7 @@
     <?php if ($message = session()->getFlashdata('error')): ?><p class="note-box"><?= esc($message) ?></p><?php endif; ?>
     <section class="ai-tutor-full-card">
         <header class="ai-tutor-full-header">
-            <div><strong>Sensei AI Nihongo Manabu</strong><small>Konteks aktif: <?= esc($pageContext) ?></small></div>
+            <div><strong>Sensei AI Nihongo Step</strong><small>Konteks aktif: <?= esc($pageContext) ?></small></div>
             <span class="ai-tutor-status">Tutor belajar</span>
         </header>
         <div class="ai-chat-messages ai-chat-messages-full" data-ai-messages aria-live="polite">

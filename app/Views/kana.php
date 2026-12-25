@@ -22,7 +22,7 @@ $sectionTitles = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= esc($title) ?> — Nihongo Manabu</title>
+    <title><?= esc($title) ?> — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
@@ -135,6 +135,7 @@ $sectionTitles = [
                             <canvas id="kanaDrawCanvas" width="240" height="240"></canvas>
                         </div>
                         <div class="draw-controls">
+                            <button type="button" class="button secondary" id="kanaUndoBtn">↩ Undo</button>
                             <button type="button" class="button secondary" id="kanaClearBtn">Hapus</button>
                             <button type="button" class="button secondary" id="kanaGuideBtn">Panduan: On</button>
                             <button type="button" class="button primary" id="kanaAnimateBtn">▶ Animasi</button>

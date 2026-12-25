@@ -18,6 +18,7 @@ class GamificationModel extends Model
         'first_step'    => ['name' => 'Langkah Pertama', 'desc' => 'Menyelesaikan aktivitas belajar atau ulasan SRS pertama.', 'icon' => '🌱'],
         'streak_7'      => ['name' => 'Api 7 Hari',      'desc' => 'Mempertahankan Daily Streak minimal 7 hari berturut-turut.', 'icon' => '🔥'],
         'master_kana'   => ['name' => 'Master Kana',     'desc' => 'Mengulas minimal 25 karakter Hiragana atau Katakana di SRS.', 'icon' => 'あ'],
+        'srs_100'       => ['name' => '100 Kartu SRS',   'desc' => 'Menguasai dan mengulas minimal 100 kartu SRS.', 'icon' => '📚'],
         'siap_mensetsu' => ['name' => 'Siap Mensetsu',   'desc' => 'Menyelesaikan minimal 1 simulasi skenario Kaiwa atau Mensetsu.', 'icon' => '💼'],
         'penakluk_jlpt' => ['name' => 'Penakluk JLPT',   'desc' => 'Lulus dalam Simulasi atau Ujian Resmi JLPT.', 'icon' => '🏆'],
     ];
@@ -157,6 +158,32 @@ class GamificationModel extends Model
         if ($passedJlpt > 0) {
             $this->unlockBadge($userId, 'penakluk_jlpt');
         }
+
+        $totalSrs = $this->db->table('srs_progress')
+            ->where('user_id', $userId)
+            ->countAllResults();
+        if ($totalSrs >= 100) {
+            $this->unlockBadge($userId, 'srs_100');
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function getWeeklyLeaderboard(int $limit = 8): array
+    {
+        $weekStart = date('Y-m-d', strtotime('-6 days'));
+        $rows = $this->db->table('users u')
+            ->select('u.id, u.nama, u.level_user, u.total_xp, COALESCE(SUM(s.reviews_done), 0) AS weekly_reviews, COALESCE(SUM(s.minutes_spent), 0) AS weekly_minutes')
+            ->join('user_streaks s', 's.user_id = u.id AND s.activity_date >= ' . $this->db->escape($weekStart), 'left')
+            ->groupBy('u.id')
+            ->orderBy('u.total_xp', 'DESC')
+            ->orderBy('weekly_reviews', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
+
+        return $rows;
     }
 
     public function unlockBadge(int $userId, string $code): void

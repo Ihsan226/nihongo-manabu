@@ -8,7 +8,7 @@ $flashcardUrl = $activeCategory !== null
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kosakata — Nihongo Manabu</title>
+    <title>Kosakata — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
@@ -81,6 +81,8 @@ $flashcardUrl = $activeCategory !== null
             $romajiContoh = $item['romaji_contoh'] ?: '';
             $artiContoh = $item['arti_contoh'] ?: ($item['arti_kalimat'] ?: '');
             $golongan = $item['golongan_kata'] ?: 'other';
+            $pitchRaw = trim((string) ($item['pitch_accent'] ?? ''));
+            $pitchParts = $pitchRaw !== '' ? array_values(array_filter(explode('-', strtoupper($pitchRaw)))) : [];
             ?>
             <article
                 class="vocab-row"
@@ -100,10 +102,19 @@ $flashcardUrl = $activeCategory !== null
                         <?php if ($hiragana !== '' && $hiragana !== $kanji): ?>
                             <span class="vocab-hira"><?= esc($hiragana) ?></span>
                         <?php endif; ?>
+                        <?php if ($pitchParts !== []): ?>
+                            <span class="pitch-viz" title="Pola Pitch Accent: <?= esc($pitchRaw) ?>" aria-label="Pitch Accent <?= esc($pitchRaw) ?>">
+                                <?php foreach ($pitchParts as $pIdx => $pLevel): ?>
+                                    <span class="pitch-mora <?= $pLevel === 'H' ? 'high' : 'low' ?>"></span>
+                                <?php endforeach; ?>
+                            </span>
+                        <?php endif; ?>
                         <span class="badge-category"><?= esc($jenis) ?></span>
                         <button type="button" class="audio-btn" data-speak="<?= esc($hiragana !== '' ? $hiragana : $kanji) ?>" title="Dengarkan pengucapan kata" aria-label="Putar audio kata">🔊</button>
+                        <button type="button" class="audio-btn speech-inline-btn" data-target="<?= esc($kanji) ?>" data-alt="<?= esc($hiragana) ?>" title="Latih Pengucapan (Shadowing)" aria-label="Latih pengucapan">🎤</button>
                         <button type="button" class="vocab-detail-btn" title="Konjugasi &amp; Ulasan SRS"><?= $golongan !== 'other' ? 'Konjugasi &amp; SRS' : 'Ulas SRS' ?></button>
                     </div>
+                    <div class="speech-result" hidden></div>
                     <?php if ($sopan !== ''): ?>
                         <small class="vocab-polite">Bentuk sopan: <strong><?= esc($sopan) ?></strong></small>
                     <?php endif; ?>
@@ -165,6 +176,7 @@ $flashcardUrl = $activeCategory !== null
                 <button type="button" class="srs-btn easy" data-vm-srs="easy">Mudah<small>7/30 hr</small></button>
             </div>
         </div>
+        <div id="vmNotesMount"></div>
     </div>
 </div>
 

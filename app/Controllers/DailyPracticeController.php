@@ -202,11 +202,24 @@ class DailyPracticeController extends BaseController
         $score = 0;
         $db = db_connect();
         $db->transStart();
+        $mistakeModel = new \App\Models\MistakeVaultModel();
         foreach ($questions as $question) {
             $answer = (string) ($answers[$question['question_key']] ?? '');
             $correct = $answer !== '' && $answer === $question['correct_answer'];
             if ($correct) {
                 $score++;
+            } else {
+                $mistakeModel->recordMistake(
+                    $userId,
+                    $module,
+                    $value,
+                    (string) $question['question_key'],
+                    (string) $question['question'],
+                    $answer,
+                    (string) $question['correct_answer'],
+                    (array) ($question['options'] ?? []),
+                    (string) ($question['explanation'] ?? '')
+                );
             }
             $review[] = [
                 'number' => $question['number'],

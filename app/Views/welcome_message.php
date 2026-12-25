@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nihongo Manabu</title>
+    <title>Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
@@ -22,6 +22,13 @@
         $targetPct = min(100, (int) round(($todayMinutes / max(1, $targetMinutes)) * 100));
         ?>
         <section class="srs-banner" aria-label="Ulasan SRS Hari Ini">
+            <script>
+                try {
+                    if (window.AndroidNotify && typeof window.AndroidNotify.setDueSrsCount === 'function') {
+                        window.AndroidNotify.setDueSrsCount(<?= (int) $totalDue ?>);
+                    }
+                } catch (_) {}
+            </script>
             <div>
                 <span class="eyebrow" style="margin-bottom:4px;">Spaced Repetition System (SRS)</span>
                 <strong>🔔 Ulasan Hari Ini: <?= esc($totalDue) ?> Kartu Jatuh Tempo</strong>
@@ -154,6 +161,59 @@
                     </div>
                 <?php endforeach; ?>
             </div>
+        </section>
+
+        <section class="streak-grid" aria-label="Leaderboard Mingguan dan Lencana">
+            <article class="jlpt-item-card">
+                <div class="vocab-head" style="justify-content:space-between; margin-bottom:10px;">
+                    <div>
+                        <span class="eyebrow" style="margin:0;">Komunitas</span>
+                        <h2 style="margin:4px 0 0; font-size:1.25rem;">🏆 Weekly Leaderboard</h2>
+                    </div>
+                    <span class="badge-category">Top XP</span>
+                </div>
+                <?php if (empty($leaderboard)): ?>
+                    <p style="color:var(--muted); margin:6px 0 0;">Belum ada data peserta di leaderboard.</p>
+                <?php else: ?>
+                    <div style="display:grid; gap:8px;">
+                        <?php foreach ($leaderboard as $rank => $lb):
+                            $isMe = !empty($currentUser) && (int) $currentUser['id'] === (int) $lb['id'];
+                        ?>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:<?= $isMe ? '#fff1ef' : '#fbfcfa' ?>;">
+                                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                                    <span class="romaji-pill">#<?= $rank + 1 ?></span>
+                                    <strong style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><?= esc($lb['nama']) ?></strong>
+                                    <small style="color:var(--muted);">Lv.<?= esc($lb['level_user']) ?></small>
+                                </div>
+                                <span style="font-weight:800; color:var(--red-dark); white-space:nowrap;"><?= esc($lb['total_xp']) ?> XP</span>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </article>
+
+            <article class="jlpt-item-card">
+                <div class="vocab-head" style="justify-content:space-between; margin-bottom:10px;">
+                    <div>
+                        <span class="eyebrow" style="margin:0;">Pencapaian</span>
+                        <h2 style="margin:4px 0 0; font-size:1.25rem;">🎖️ Lencana Belajar</h2>
+                    </div>
+                    <a class="button secondary" href="<?= site_url('mistake-vault') ?>" style="min-height:34px; padding:4px 10px; font-size:.8rem;">Mistake Vault</a>
+                </div>
+                <?php if (empty($badges)): ?>
+                    <p style="color:var(--muted); margin:6px 0 0;">Masuk akun untuk mengumpulkan lencana otomatis seperti <em>Langkah Pertama</em>, <em>Api 7 Hari</em>, <em>100 Kartu SRS</em>, dan <em>Penakluk JLPT</em>.</p>
+                <?php else: ?>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(135px, 1fr)); gap:8px;">
+                        <?php foreach ($badges as $b): ?>
+                            <div style="padding:10px; border-radius:10px; border:1px solid var(--line); background:<?= $b['unlocked'] ? '#f0fdf4' : '#fbfcfa' ?>; opacity:<?= $b['unlocked'] ? '1' : '0.6' ?>;">
+                                <div style="font-size:1.3rem;"><?= esc($b['icon']) ?></div>
+                                <strong style="display:block; font-size:.84rem;"><?= esc($b['name']) ?></strong>
+                                <small style="font-size:.72rem; color:var(--muted);"><?= $b['unlocked'] ? '✓ Terbuka' : 'Terkunci' ?></small>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </article>
         </section>
 
         <section class="hero">

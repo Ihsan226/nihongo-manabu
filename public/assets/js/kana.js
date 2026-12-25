@@ -29,6 +29,7 @@
     const drawPad = window.NihongoDrawingPad ? window.NihongoDrawingPad.init({
         canvasId: 'kanaDrawCanvas',
         clearBtnId: 'kanaClearBtn',
+        undoBtnId: 'kanaUndoBtn',
         guideBtnId: 'kanaGuideBtn',
         animateBtnId: 'kanaAnimateBtn',
         guideCharId: 'kanaGuideChar',

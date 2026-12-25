@@ -3,14 +3,19 @@ package com.nihongomanabu.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -30,6 +35,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.MaterialToolbar
+import java.util.Calendar
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -49,6 +56,8 @@ class MainActivity : AppCompatActivity() {
     private var pendingPermissionRequest: PermissionRequest? = null
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -128,9 +137,75 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupWebView()
+        setupTts()
+        scheduleDailyStreakReminder()
         setupBackNavigation()
         requestInitialPermissions()
         loadCurrentServerUrl()
+    }
+
+    private fun scheduleDailyStreakReminder() {
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(this, StreakReminderReceiver::class.java)
+        val pi = PendingIntent.getBroadcast(
+            this,
+            1900,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 19)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) {
+                add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+        alarmManager.setInexactRepeating(
+            AlarmManager.RTC_WAKEUP,
+            cal.timeInMillis,
+            AlarmManager.INTERVAL_DAY,
+            pi
+        )
+    }
+
+    inner class WebAppNotifyBridge {
+        @JavascriptInterface
+        fun setDueSrsCount(count: Int) {
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putInt(StreakReminderReceiver.KEY_DUE_SRS, count.coerceAtLeast(0))
+                .apply()
+        }
+    }
+
+    private fun setupTts() {
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale.JAPAN)
+                ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+            }
+        }
+    }
+
+    inner class WebAppTtsBridge {
+        @JavascriptInterface
+        fun speak(text: String?, rate: Float): Boolean {
+            if (!ttsReady || text.isNullOrBlank()) return false
+            val safeRate = rate.coerceIn(0.5f, 1.5f)
+            runOnUiThread {
+                tts?.setSpeechRate(safeRate)
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nihongo_step_tts")
+            }
+            return true
+        }
+
+        @JavascriptInterface
+        fun stop() {
+            runOnUiThread {
+                tts?.stop()
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -151,6 +226,9 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = true
             loadWithOverviewMode = true
         }
+
+        webView.addJavascriptInterface(WebAppTtsBridge(), "AndroidTTS")
+        webView.addJavascriptInterface(WebAppNotifyBridge(), "AndroidNotify")
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -273,6 +351,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        tts?.stop()
         val currentUrl = webView.url.orEmpty()
         if (currentUrl.contains("/ujian")) {
             webView.evaluateJavascript(
@@ -280,6 +359,12 @@ class MainActivity : AppCompatActivity() {
                 null
             )
         }
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
     }
 
     private fun requestInitialPermissions() {
@@ -291,6 +376,7 @@ class MainActivity : AppCompatActivity() {
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             perms.add(Manifest.permission.READ_MEDIA_IMAGES)
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             perms.add(Manifest.permission.READ_EXTERNAL_STORAGE)
         }

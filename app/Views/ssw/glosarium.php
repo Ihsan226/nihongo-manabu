@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Glosarium SSW <?= esc($sectorMeta['title']) ?> — Nihongo Manabu</title>
+    <title>Glosarium SSW <?= esc($sectorMeta['title']) ?> — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
 </head>
 <body>
@@ -37,6 +37,10 @@
 
 <script>
 function speakJp(text) {
+    if (window.NihongoAudio) {
+        window.NihongoAudio.speak(text, { rate: 0.95 });
+        return;
+    }
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);

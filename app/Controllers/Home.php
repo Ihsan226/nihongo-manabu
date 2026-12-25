@@ -63,6 +63,8 @@ class Home extends BaseController
         }
 
         $sswSummary = (new \App\Models\SswModel())->getReadinessSummary($userId);
+        $leaderboard = $gamification->getWeeklyLeaderboard(6);
+        $badges = $userId > 0 ? $gamification->getBadgesWithStatus($userId) : [];
 
         return view('welcome_message', [
             'counts' => [
@@ -80,6 +82,8 @@ class Home extends BaseController
             'sswSummary'    => $sswSummary,
             'jlptDailyPractice' => $jlptDaily,
             'sswDailyPractice' => $sswDaily,
+            'leaderboard'   => $leaderboard,
+            'badges'        => $badges,
         ]);
     }
 

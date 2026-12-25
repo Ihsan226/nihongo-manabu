@@ -2,89 +2,189 @@
 $active = $active ?? '';
 $glyph = $glyph ?? 'あ';
 $isHuruf = in_array($active, ['hiragana', 'katakana', 'kanji'], true);
-
-$pageTitles = [
-    'home'      => 'Nihongo Manabu',
-    'hiragana'  => 'Hiragana',
-    'katakana'  => 'Katakana',
-    'kanji'     => 'Kanji JLPT',
-    'kosakata'  => 'Kosakata',
-    'partikel'  => 'Partikel',
-    'tutor'     => 'Sensei AI',
-    'jlpt'      => 'JLPT Hub',
-    'ssw'       => 'SSW Tokutei Ginou',
-    'kaiwa'     => 'Simulasi Kaiwa',
-    'analyzer'  => 'Pemecah Kalimat',
-    'rirekisho' => 'Rirekisho CV',
-    'loker'     => 'Peluang Kerja Jepang',
-    'profil'    => 'Profil & Lencana',
-    'login'     => 'Masuk Akun',
-    'register'  => 'Daftar Akun',
-];
-$mobileTitle = $pageTitles[$active] ?? 'Nihongo Manabu';
+$isBelajar = in_array($active, ['hiragana', 'katakana', 'kanji', 'kosakata', 'dokkai', 'partikel', 'mistake-vault'], true);
+$isUjian = in_array($active, ['jlpt', 'ssw', 'kaiwa', 'analyzer'], true);
+$isKarier = in_array($active, ['rirekisho', 'persiapan', 'loker'], true);
 
 $userId = (int) (session()->get('user_id') ?? 0);
 $streakDays = 0;
 $userLv = 1;
+$userName = (string) (session()->get('user_name') ?? '');
+$userEmail = (string) (session()->get('user_email') ?? '');
+$userAvatar = (string) (session()->get('user_avatar') ?? '');
+
 try {
     $streakSummary = (new \App\Models\UserStreakModel())->getDashboardSummary($userId);
     $streakDays = (int) ($streakSummary['current_streak'] ?? 0);
     if ($userId > 0) {
         $uRow = (new \App\Models\UserModel())->find($userId);
-        $userLv = (int) ($uRow['level_user'] ?? 1);
+        if ($uRow !== null) {
+            $userLv = (int) ($uRow['level_user'] ?? 1);
+            $userName = (string) ($uRow['nama'] ?? $userName);
+            $userEmail = (string) ($uRow['email'] ?? $userEmail);
+            $userAvatar = (string) ($uRow['avatar'] ?? $userAvatar);
+        }
     }
 } catch (\Throwable $e) {
     // Abaikan jika tabel belum dimigrasi
 }
+$userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U';
 ?>
+<script>
+(function(){
+    try {
+        if (localStorage.getItem('nihongo-step-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+        var jpSize = localStorage.getItem('nihongo-step-jp-font') || 'normal';
+        document.documentElement.setAttribute('data-jp-size', jpSize);
+    } catch (e) {}
+})();
+</script>
 <header class="site-header">
     <div class="header-inner">
-        <a class="brand" href="<?= site_url('/') ?>" aria-label="Beranda Nihongo Manabu">
+        <a class="brand" href="<?= site_url('/') ?>" aria-label="Beranda Nihongo Step">
             <span class="brand-mark"><?= esc($glyph) ?></span>
-            <span class="brand-desktop-title">Nihongo Manabu</span>
-            <span class="brand-mobile-title"><?= esc($mobileTitle) ?></span>
+            <span class="brand-title">Nihongo Step</span>
         </a>
 
-        <div class="mobile-top-status">
-            <span class="mobile-stat-chip" title="Daily Streak">🔥 <?= esc($streakDays) ?></span>
-            <?php if ($userId > 0): ?>
-                <span class="mobile-stat-chip">Lv.<?= esc($userLv) ?></span>
-                <a class="mobile-profile-btn" href="<?= site_url('profil') ?>" aria-label="Profil">👤</a>
-            <?php else: ?>
-                <a class="mobile-profile-btn" href="<?= site_url('login') ?>" aria-label="Masuk">🔑</a>
-            <?php endif; ?>
-        </div>
-
-        <nav class="nav" aria-label="Navigasi utama">
+        <!-- MENU TENGAH DESKTOP (RINGKAS & TERSTRUKTUR) -->
+        <nav class="nav nav-center" aria-label="Navigasi utama">
             <a class="<?= $active === 'home' ? 'active' : '' ?>" href="<?= site_url('/') ?>">Beranda</a>
+
             <div class="nav-dropdown">
-                <button type="button" class="nav-drop-btn <?= $isHuruf ? 'active' : '' ?>" aria-haspopup="true">
-                    Huruf ▾
+                <button type="button" class="nav-drop-btn <?= $isBelajar ? 'active' : '' ?>" aria-haspopup="true" aria-expanded="false">
+                    Belajar ▾
                 </button>
                 <div class="nav-drop-menu">
                     <a class="<?= $active === 'hiragana' ? 'active' : '' ?>" href="<?= site_url('hiragana') ?>">Hiragana</a>
                     <a class="<?= $active === 'katakana' ? 'active' : '' ?>" href="<?= site_url('katakana') ?>">Katakana</a>
                     <a class="<?= $active === 'kanji' ? 'active' : '' ?>" href="<?= site_url('kanji') ?>">Kanji</a>
+                    <a class="<?= $active === 'kosakata' ? 'active' : '' ?>" href="<?= site_url('kosakata') ?>">Kosakata</a>
+                    <a class="<?= $active === 'dokkai' ? 'active' : '' ?>" href="<?= site_url('dokkai') ?>">Dokkai (Bacaan)</a>
+                    <a class="<?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>">Partikel</a>
+                    <a class="<?= $active === 'mistake-vault' ? 'active' : '' ?>" href="<?= site_url('mistake-vault') ?>">Mistake Vault</a>
                 </div>
             </div>
-            <a class="<?= $active === 'kosakata' ? 'active' : '' ?>" href="<?= site_url('kosakata') ?>">Kosakata</a>
-            <a class="<?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>">Partikel</a>
+
+            <div class="nav-dropdown">
+                <button type="button" class="nav-drop-btn <?= $isUjian ? 'active' : '' ?>" aria-haspopup="true" aria-expanded="false">
+                    Ujian &amp; Latihan ▾
+                </button>
+                <div class="nav-drop-menu">
+                    <a class="<?= $active === 'jlpt' ? 'active' : '' ?>" href="<?= site_url('jlpt') ?>">JLPT (N5–N1)</a>
+                    <a class="<?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>">SSW / JFT-Basic</a>
+                    <a class="<?= $active === 'kaiwa' ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>">Kaiwa &amp; Voice Mensetsu</a>
+                    <a class="<?= $active === 'analyzer' ? 'active' : '' ?>" href="<?= site_url('analyzer') ?>">Pemecah Kalimat</a>
+                </div>
+            </div>
+
+            <div class="nav-dropdown">
+                <button type="button" class="nav-drop-btn <?= $isKarier ? 'active' : '' ?>" aria-haspopup="true" aria-expanded="false">
+                    Karier ▾
+                </button>
+                <div class="nav-drop-menu">
+                    <a class="<?= $active === 'rirekisho' ? 'active' : '' ?>" href="<?= site_url('rirekisho') ?>">Rirekisho &amp; Jikoshoukai</a>
+                    <a class="<?= $active === 'persiapan' ? 'active' : '' ?>" href="<?= site_url('persiapan-jepang') ?>">Persiapan Jepang</a>
+                    <a class="<?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>">Loker Jepang</a>
+                </div>
+            </div>
+
             <a class="<?= $active === 'tutor' ? 'active' : '' ?>" href="<?= site_url('tutor') ?>">Sensei AI</a>
-            <a class="<?= $active === 'jlpt' ? 'active' : '' ?>" href="<?= site_url('jlpt') ?>">JLPT</a>
-            <a class="<?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>">SSW</a>
-            <a class="<?= $active === 'kaiwa' ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>">Kaiwa</a>
-            <a class="<?= $active === 'analyzer' ? 'active' : '' ?>" href="<?= site_url('analyzer') ?>">Analyzer</a>
-            <a class="<?= $active === 'rirekisho' ? 'active' : '' ?>" href="<?= site_url('rirekisho') ?>">Rirekisho</a>
-            <a class="<?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>">Loker</a>
-            <?php if ($userId > 0): ?>
-                <a class="<?= $active === 'profil' ? 'active' : '' ?>" href="<?= site_url('profil') ?>">
-                    👤 <?= esc(session()->get('user_name')) ?>
-                </a>
-                <a href="<?= site_url('logout') ?>">Keluar</a>
-            <?php else: ?>
-                <a class="<?= $active === 'login' ? 'active' : '' ?>" href="<?= site_url('login') ?>">Masuk</a>
-            <?php endif; ?>
         </nav>
+
+        <!-- KANAN DESKTOP: 1 TOMBOL DROPDOWN AKUN & PENGATURAN -->
+        <div class="nav-right-desktop">
+            <div class="account-dropdown" id="accountDropdown">
+                <button type="button" class="account-trigger" id="accountTriggerBtn" aria-haspopup="true" aria-expanded="false">
+                    <?php if ($userId > 0): ?>
+                        <?php if ($userAvatar !== ''): ?>
+                            <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" class="avatar-circle-sm">
+                        <?php else: ?>
+                            <span class="avatar-circle-sm avatar-initial"><?= esc($userInitial) ?></span>
+                        <?php endif; ?>
+                        <span class="account-trigger-name"><?= esc($userName) ?></span>
+                    <?php else: ?>
+                        <span class="avatar-circle-sm avatar-initial">👤</span>
+                        <span class="account-trigger-name">Akun / Masuk</span>
+                    <?php endif; ?>
+                    <span class="account-caret">▾</span>
+                </button>
+
+                <div class="account-menu" id="accountMenuPanel" role="menu">
+                    <?php if ($userId > 0): ?>
+                        <div class="account-menu-header">
+                            <?php if ($userAvatar !== ''): ?>
+                                <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" class="avatar-circle-md">
+                            <?php else: ?>
+                                <span class="avatar-circle-md avatar-initial"><?= esc($userInitial) ?></span>
+                            <?php endif; ?>
+                            <div class="account-menu-meta">
+                                <strong><?= esc($userName) ?></strong>
+                                <small><?= esc($userEmail) ?></small>
+                            </div>
+                        </div>
+                        <div class="account-menu-links">
+                            <a href="<?= site_url('profil') ?>" class="account-menu-link">✏️ Edit Profil &amp; Statistik</a>
+                            <a href="<?= site_url('mistake-vault') ?>" class="account-menu-link">復 Mistake Vault</a>
+                        </div>
+                    <?php else: ?>
+                        <div class="account-menu-header" style="justify-content:space-between;">
+                            <div class="account-menu-meta">
+                                <strong>Mode Tamu</strong>
+                                <small>Masuk untuk simpan progres &amp; profil</small>
+                            </div>
+                        </div>
+                        <div class="account-menu-links" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px 12px;">
+                            <a href="<?= site_url('login') ?>" class="button primary" style="min-height:36px; padding:6px 10px; font-size:.82rem;">Masuk</a>
+                            <a href="<?= site_url('register') ?>" class="button secondary" style="min-height:36px; padding:6px 10px; font-size:.82rem;">Daftar</a>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="account-menu-prefs">
+                        <div class="pref-row">
+                            <span>🌙 Dark Mode</span>
+                            <button type="button" class="theme-switch-btn" id="desktopThemeSwitch" role="switch" aria-checked="false" aria-label="Toggle Dark Mode">
+                                <span class="theme-switch-knob"></span>
+                            </button>
+                        </div>
+                        <div class="pref-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+                            <span>あ Ukuran Huruf Jepang</span>
+                            <div class="font-pill-group" role="group" aria-label="Ukuran Huruf Jepang">
+                                <button type="button" class="font-pill-btn" data-jp-font-opt="normal">Normal</button>
+                                <button type="button" class="font-pill-btn" data-jp-font-opt="large">Besar</button>
+                                <button type="button" class="font-pill-btn" data-jp-font-opt="xlarge">Sangat Besar</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <?php if ($userId > 0): ?>
+                        <div class="account-menu-footer">
+                            <a href="<?= site_url('logout') ?>" class="account-logout-btn">Keluar (Logout)</a>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- KANAN MOBILE (<= 768px) -->
+        <div class="mobile-top-status">
+            <span class="mobile-stat-chip" title="Daily Streak">🔥 <?= esc($streakDays) ?></span>
+            <?php if ($userId > 0): ?>
+                <a class="mobile-profile-btn" href="<?= site_url('profil') ?>" aria-label="Edit Profil">
+                    <?php if ($userAvatar !== ''): ?>
+                        <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
+                    <?php else: ?>
+                        <?= esc($userInitial) ?>
+                    <?php endif; ?>
+                </a>
+            <?php else: ?>
+                <a class="mobile-profile-btn" href="<?= site_url('login') ?>" aria-label="Masuk">🔑</a>
+            <?php endif; ?>
+            <button type="button" class="mobile-hamburger-btn" id="mobileHeaderMenuBtn" aria-label="Menu Navigasi" aria-expanded="false" aria-controls="mobileBottomSheet">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+        </div>
     </div>
 </header>
 
@@ -114,38 +214,51 @@ try {
 
 <!-- MOBILE BOTTOM SHEET DRAWER -->
 <div class="bottom-sheet-backdrop" id="mobileSheetBackdrop" hidden>
-    <div class="bottom-sheet" id="mobileBottomSheet" role="dialog" aria-label="Menu Lainnya">
+    <div class="bottom-sheet" id="mobileBottomSheet" role="dialog" aria-label="Menu Lainnya" style="max-height:85vh; overflow-y:auto;">
         <div class="bottom-sheet-handle"></div>
         <div class="bottom-sheet-head">
-            <strong>Semua Fitur Nihongo Manabu</strong>
+            <strong>Menu Nihongo Step</strong>
             <button type="button" class="button secondary" id="mobileSheetClose" style="min-height:36px; padding:4px 12px;">✕</button>
         </div>
+
         <div class="bottom-sheet-grid">
             <a class="sheet-tile <?= $active === 'hiragana' ? 'active' : '' ?>" href="<?= site_url('hiragana') ?>"><span>あ</span><small>Hiragana</small></a>
             <a class="sheet-tile <?= $active === 'katakana' ? 'active' : '' ?>" href="<?= site_url('katakana') ?>"><span>ア</span><small>Katakana</small></a>
             <a class="sheet-tile <?= $active === 'kanji' ? 'active' : '' ?>" href="<?= site_url('kanji') ?>"><span>日</span><small>Kanji</small></a>
+            <a class="sheet-tile <?= $active === 'dokkai' ? 'active' : '' ?>" href="<?= site_url('dokkai') ?>"><span>読</span><small>Dokkai</small></a>
             <a class="sheet-tile <?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>"><span>は</span><small>Partikel</small></a>
-            <a class="sheet-tile <?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>">
-                <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
-                <small>SSW</small>
-            </a>
+            <a class="sheet-tile <?= $active === 'mistake-vault' ? 'active' : '' ?>" href="<?= site_url('mistake-vault') ?>"><span>復</span><small>Mistake Vault</small></a>
+            <a class="sheet-tile <?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>"><span>技</span><small>SSW / JFT</small></a>
             <a class="sheet-tile <?= $active === 'kaiwa' ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>"><span>話</span><small>Kaiwa</small></a>
-            <a class="sheet-tile <?= $active === 'tutor' ? 'active' : '' ?>" href="<?= site_url('tutor') ?>">
-                <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8z"/></svg></span>
-                <small>Sensei AI</small>
-            </a>
+            <a class="sheet-tile <?= $active === 'tutor' ? 'active' : '' ?>" href="<?= site_url('tutor') ?>"><span>🤖</span><small>Sensei AI</small></a>
             <a class="sheet-tile <?= $active === 'analyzer' ? 'active' : '' ?>" href="<?= site_url('analyzer') ?>"><span>析</span><small>Analyzer</small></a>
             <a class="sheet-tile <?= $active === 'rirekisho' ? 'active' : '' ?>" href="<?= site_url('rirekisho') ?>"><span>履</span><small>Rirekisho</small></a>
-            <a class="sheet-tile <?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>">
-                <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
-                <small>Loker</small>
-            </a>
+            <a class="sheet-tile <?= $active === 'persiapan' ? 'active' : '' ?>" href="<?= site_url('persiapan-jepang') ?>"><span>旅</span><small>Persiapan</small></a>
+            <a class="sheet-tile <?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>"><span>💼</span><small>Loker</small></a>
             <?php if ($userId > 0): ?>
-                <a class="sheet-tile <?= $active === 'profil' ? 'active' : '' ?>" href="<?= site_url('profil') ?>"><span>👤</span><small>Profil</small></a>
+                <a class="sheet-tile <?= $active === 'profil' ? 'active' : '' ?>" href="<?= site_url('profil') ?>"><span>✏️</span><small>Edit Profil</small></a>
                 <a class="sheet-tile" href="<?= site_url('logout') ?>"><span>🚪</span><small>Keluar</small></a>
             <?php else: ?>
                 <a class="sheet-tile <?= $active === 'login' ? 'active' : '' ?>" href="<?= site_url('login') ?>"><span>🔑</span><small>Masuk</small></a>
+                <a class="sheet-tile <?= $active === 'register' ? 'active' : '' ?>" href="<?= site_url('register') ?>"><span>📝</span><small>Daftar</small></a>
             <?php endif; ?>
+        </div>
+
+        <div class="account-menu-prefs" style="margin-top:14px; border-top:1px solid var(--line); padding-top:12px;">
+            <div class="pref-row">
+                <span>🌙 Dark Mode</span>
+                <button type="button" class="theme-switch-btn" id="mobileThemeSwitch" role="switch" aria-checked="false" aria-label="Toggle Dark Mode">
+                    <span class="theme-switch-knob"></span>
+                </button>
+            </div>
+            <div class="pref-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+                <span>あ Ukuran Huruf Jepang</span>
+                <div class="font-pill-group" role="group" aria-label="Ukuran Huruf Jepang Mobile">
+                    <button type="button" class="font-pill-btn" data-jp-font-opt="normal">Normal</button>
+                    <button type="button" class="font-pill-btn" data-jp-font-opt="large">Besar</button>
+                    <button type="button" class="font-pill-btn" data-jp-font-opt="xlarge">Sangat Besar</button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -154,27 +267,119 @@ try {
     <?= view('partials/ai_tutor_widget', ['active' => $active]) ?>
 <?php endif; ?>
 
+<script src="<?= base_url('assets/js/tts-audio.js') ?>"></script>
+<script src="<?= base_url('assets/js/user-notes.js') ?>"></script>
 <script>
 (function () {
+    // 1. Mobile Bottom Sheet Drawer
     const moreBtn = document.getElementById('mobileMoreBtn');
+    const headerMenuBtn = document.getElementById('mobileHeaderMenuBtn');
     const backdrop = document.getElementById('mobileSheetBackdrop');
     const closeBtn = document.getElementById('mobileSheetClose');
 
+    const syncButtons = (expanded) => {
+        const val = expanded ? 'true' : 'false';
+        moreBtn?.setAttribute('aria-expanded', val);
+        headerMenuBtn?.setAttribute('aria-expanded', val);
+    };
     const closeSheet = () => {
         if (backdrop) backdrop.hidden = true;
-        moreBtn?.setAttribute('aria-expanded', 'false');
+        syncButtons(false);
     };
-
-    moreBtn?.addEventListener('click', () => {
+    const toggleSheet = () => {
         if (!backdrop) return;
         const opening = backdrop.hidden;
         backdrop.hidden = !opening;
-        moreBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
-    });
+        syncButtons(opening);
+    };
+    moreBtn?.addEventListener('click', toggleSheet);
+    headerMenuBtn?.addEventListener('click', toggleSheet);
     closeBtn?.addEventListener('click', closeSheet);
     backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) closeSheet(); });
 
-    // Live study timer di latar belakang (mencatat menit belajar setiap 60 detik)
+    // 2. Desktop Kategori Dropdowns (Belajar, Ujian & Latihan, Karier)
+    const navDrops = document.querySelectorAll('.nav-dropdown');
+    navDrops.forEach((drop) => {
+        const btn = drop.querySelector('.nav-drop-btn');
+        btn?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const willOpen = !drop.classList.contains('open');
+            navDrops.forEach((d) => d.classList.remove('open'));
+            accountDrop?.classList.remove('open');
+            if (willOpen) drop.classList.add('open');
+        });
+    });
+
+    // 3. Desktop Account Dropdown
+    const accountDrop = document.getElementById('accountDropdown');
+    const accountTrigger = document.getElementById('accountTriggerBtn');
+    const accountPanel = document.getElementById('accountMenuPanel');
+
+    accountTrigger?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const willOpen = !accountDrop.classList.contains('open');
+        navDrops.forEach((d) => d.classList.remove('open'));
+        accountDrop.classList.toggle('open', willOpen);
+        accountTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
+    // Cegah klik di dalam menu pengaturan menutup dropdown akun
+    accountPanel?.addEventListener('click', (e) => {
+        if (!e.target.closest('a')) {
+            e.stopPropagation();
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        navDrops.forEach((d) => {
+            if (!d.contains(e.target)) d.classList.remove('open');
+        });
+        if (accountDrop && !accountDrop.contains(e.target)) {
+            accountDrop.classList.remove('open');
+            accountTrigger?.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+    // 4. Dark Mode & Ukuran Huruf Jepang
+    const deskSwitch = document.getElementById('desktopThemeSwitch');
+    const mobSwitch = document.getElementById('mobileThemeSwitch');
+    const fontBtns = document.querySelectorAll('[data-jp-font-opt]');
+
+    function syncThemeSwitches() {
+        const isDark = document.documentElement.classList.contains('dark');
+        [deskSwitch, mobSwitch].forEach((sw) => {
+            if (!sw) return;
+            sw.classList.toggle('on', isDark);
+            sw.setAttribute('aria-checked', isDark ? 'true' : 'false');
+        });
+    }
+
+    function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('nihongo-step-theme', isDark ? 'dark' : 'light'); } catch (_) {}
+        syncThemeSwitches();
+    }
+
+    function applyFontSize(val) {
+        const size = ['normal', 'large', 'xlarge'].includes(val) ? val : 'normal';
+        document.documentElement.setAttribute('data-jp-size', size);
+        try { localStorage.setItem('nihongo-step-jp-font', size); } catch (_) {}
+        fontBtns.forEach((b) => {
+            b.classList.toggle('active', b.dataset.jpFontOpt === size);
+        });
+    }
+
+    deskSwitch?.addEventListener('click', toggleTheme);
+    mobSwitch?.addEventListener('click', toggleTheme);
+    fontBtns.forEach((b) => {
+        b.addEventListener('click', () => applyFontSize(b.dataset.jpFontOpt));
+    });
+    syncThemeSwitches();
+    applyFontSize(document.documentElement.getAttribute('data-jp-size') || 'normal');
+
+    // 5. Live study timer di latar belakang (mencatat menit belajar setiap 60 detik)
     if (!window.__nihongoStudyTimerStarted) {
         window.__nihongoStudyTimerStarted = true;
         setInterval(() => {
@@ -187,7 +392,7 @@ try {
         }, 60000);
     }
 
-    // Pembersih otomatis sisa Service Worker & cache lama
+    // 6. Pembersih otomatis sisa Service Worker & cache lama
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
     }

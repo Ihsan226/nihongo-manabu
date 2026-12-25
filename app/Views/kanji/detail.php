@@ -7,7 +7,7 @@
 </head>
 <body>
 <header class="site-header">
-    <a class="brand" href="<?= site_url('/') ?>"><span class="brand-mark">日</span><span>Nihongo Manabu</span></a>
+    <a class="brand" href="<?= site_url('/') ?>"><span class="brand-mark">日</span><span>Nihongo Step</span></a>
     <nav class="nav" aria-label="Navigasi utama">
         <a href="<?= site_url('/') ?>">Beranda</a><a href="<?= site_url('hiragana') ?>">Hiragana</a><a href="<?= site_url('katakana') ?>">Katakana</a>
         <a class="active" href="<?= site_url('kanji') ?>">Kanji</a><a href="<?= site_url('kosakata') ?>">Kosakata</a><a href="<?= site_url('partikel') ?>">Partikel</a>

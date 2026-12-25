@@ -32,8 +32,9 @@ if ($isJft) {
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Simulasi Standar Resmi SSW <?= esc($sectorMeta['title']) ?> — Nihongo Manabu</title>
+    <title>Simulasi Standar Resmi SSW <?= esc($sectorMeta['title']) ?> — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <script src="<?= base_url('assets/js/tts-audio.js') ?>"></script>
     <style>
         body.proctored-exam { background: #FAF8F5; color: #0F172A; user-select: none; -webkit-user-select: none; }
         .exam-topbar { position: sticky; top: 0; z-index: 90; background: #102039; color: #fff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 3px solid #C84337; }
@@ -70,7 +71,7 @@ if ($isJft) {
     <section class="proctor-portal-card" aria-label="Verifikasi Perangkat dan Pengawasan Ujian SSW">
         <header class="proctor-portal-header">
             <div>
-                <p class="proctor-portal-kicker">NIHONGO MANABU SSW MOCK ASSESSMENT · <?= esc($sectorMeta['code']) ?></p>
+                <p class="proctor-portal-kicker">Nihongo Step SSW MOCK ASSESSMENT · <?= esc($sectorMeta['code']) ?></p>
                 <h1 class="proctor-portal-title">Verifikasi Perangkat &amp; Simulasi Standar Resmi SSW</h1>
             </div>
             <div class="proctor-reg-badge">REG: <?= esc($regNumber) ?></div>
@@ -158,7 +159,7 @@ if ($isJft) {
                     </div>
                     <div>
                         <strong>Tata Tertib Simulasi Standar Resmi (CBT Mock Exam)</strong>
-                        <p>Ini simulasi internal Nihongo Manabu, bukan ujian negara atau sertifikat resmi. Peserta dilarang berpindah tab browser, meminimalkan aplikasi, keluar dari mode layar penuh, atau menonaktifkan kamera selama simulasi; pelanggaran membatalkan percobaan dengan skor 0.</p>
+                        <p>Ini simulasi internal Nihongo Step, bukan ujian negara atau sertifikat resmi. Peserta dilarang berpindah tab browser, meminimalkan aplikasi, keluar dari mode layar penuh, atau menonaktifkan kamera selama simulasi; pelanggaran membatalkan percobaan dengan skor 0.</p>
                     </div>
                 </div>
             </div>
@@ -623,9 +624,12 @@ if ($isJft) {
         btn.textContent = sisa <= 0 ? 'Batas Putar 2/2 Terpakai' : `Putar Audio (Sisa ${sisa}/2)`;
         if (sisa <= 0) btn.disabled = true;
         st.textContent = `Diputar ${plays}x`;
-        if ('speechSynthesis' in window) {
+        const script = btn.dataset.script || '';
+        if (window.NihongoAudio) {
+            window.NihongoAudio.speak(script, { rate: 0.95 });
+        } else if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(btn.dataset.script || '');
+            const u = new SpeechSynthesisUtterance(script);
             u.lang = 'ja-JP';
             u.rate = 0.95;
             window.speechSynthesis.speak(u);

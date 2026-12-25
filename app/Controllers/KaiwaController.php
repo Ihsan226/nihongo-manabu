@@ -47,4 +47,41 @@ class KaiwaController extends BaseController
 
         return view('kaiwa/play', ['scenario' => $scenario, 'video' => $video]);
     }
+
+    public function voiceMensetsu(): string
+    {
+        $questions = [
+            ['jp' => 'まず、自己紹介をお願いします。', 'romaji' => 'Mazu, jikoshoukai wo onegaishimasu.', 'arti' => 'Pertama, silakan perkenalkan diri Anda.'],
+            ['jp' => 'どうして日本で働きたいと思いましたか。', 'romaji' => 'Doushite Nihon de hatarakitai to omoimashita ka.', 'arti' => 'Mengapa Anda ingin bekerja di Jepang?'],
+            ['jp' => 'あなたの長所と短所を教えてください。', 'romaji' => 'Anata no chousho to tansho wo oshiete kudasai.', 'arti' => 'Sebutkan kelebihan dan kekurangan Anda.'],
+            ['jp' => '残業やシフト勤務は大丈夫ですか。', 'romaji' => 'Zangyou ya shifuto kinmu wa daijoubu desu ka.', 'arti' => 'Apakah Anda bersedia lembur atau bekerja sistem shift?'],
+        ];
+
+        return view('kaiwa/voice_mensetsu', ['questions' => $questions]);
+    }
+
+    public function voiceEvaluate(): \CodeIgniter\HTTP\ResponseInterface
+    {
+        $payload = $this->request->getJSON(true) ?? [];
+        $transcripts = $payload['transcripts'] ?? [];
+        if (!is_array($transcripts) || $transcripts === []) {
+            return $this->response->setStatusCode(400)->setJSON(['ok' => false, 'message' => 'Belum ada jawaban wawancara yang dikirim.']);
+        }
+
+        $summaryText = "Berikut transkrip simulasi Mensetsu (wawancara kerja bahasa Jepang) kandidat:\n";
+        foreach ($transcripts as $idx => $row) {
+            $q = trim((string) ($row['question'] ?? ''));
+            $a = trim((string) ($row['answer'] ?? ''));
+            $summaryText .= ($idx + 1) . ". Pewawancara: {$q}\n   Kandidat: " . ($a !== '' ? $a : '(tidak menjawab / teks kosong)') . "\n";
+        }
+        $summaryText .= "\nBerikan evaluasi terstruktur dalam Bahasa Indonesia mencakup: 1) Perkiraan Skor Kesopanan Keigo (0-100%), 2) Penilaian Kelancaran & Struktur Kalimat, 3) Poin Kuat Kandidat, dan 4) Saran Perbaikan Kalimat Keigo yang lebih natural.";
+
+        $aiService = new \App\Libraries\AiTutorService();
+        $evaluation = $aiService->generateReply($summaryText, 'Voice Mensetsu Simulator (Evaluasi Wawancara Kerja Jepang)');
+
+        return $this->response->setJSON([
+            'ok'         => true,
+            'evaluation' => $evaluation,
+        ]);
+    }
 }

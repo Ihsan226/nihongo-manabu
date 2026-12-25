@@ -6,7 +6,7 @@ $documents = $documents ?? [];
 <html lang="id">
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Rirekisho Builder (CV Jepang JIS) — Nihongo Manabu</title>
+    <title>Rirekisho Builder (CV Jepang JIS) — Nihongo Step</title>
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
     <style>
         .rk-history-grid { display: grid; gap: 10px; }
@@ -272,7 +272,95 @@ $documents = $documents ?? [];
             <button type="submit" class="button secondary" onclick="document.getElementById('rkActionMode').value='preview'">Simpan &amp; Pratinjau Cetak JIS</button>
         </div>
     </form>
+
+    <!-- 6. GENERATOR SHOKUMU KEIREKISHO & JIKOSHOUKAI BUILDER -->
+    <section class="jlpt-item-card" style="margin-top:22px;" id="keirekishoBuilder">
+        <p class="eyebrow">Pelengkap Lamaran Kerja Jepang</p>
+        <h2 style="margin-top:0;">Generator Shokumu Keirekisho &amp; Jikoshoukai 1 Menit</h2>
+        <p style="color:var(--muted); margin-top:0;">Isi ringkasan singkat di bawah untuk membuat draf <strong>Shokumu Keirekisho (職務経歴書)</strong> serta teks perkenalan diri (<strong>Jikoshoukai</strong>) versi <em>Desu/Masu</em> dan <em>Keigo</em>.</p>
+
+        <div class="rirekisho-form-grid">
+            <label>Nama Lengkap <input type="text" id="skNama" class="vocab-search" value="<?= esc($draft['nama_kanji'] ?? (session()->get('user_name') ?? '')) ?>" placeholder="Contoh: Budi Santoso"></label>
+            <label>Pendidikan / Jurusan <input type="text" id="skPendidikan" class="vocab-search" placeholder="Contoh: SMK Teknik Mesin / S1 Teknik Informatika"></label>
+            <label>Pengalaman Kerja / Magang <input type="text" id="skPengalaman" class="vocab-search" placeholder="Contoh: 2 tahun operator produksi / magang manufaktur"></label>
+            <label>Skill / Sertifikasi <input type="text" id="skSkill" class="vocab-search" placeholder="Contoh: JLPT N4, SSW Pengolahan Makanan"></label>
+            <label>Target Bidang Kerja <input type="text" id="skTarget" class="vocab-search" placeholder="Contoh: Industri Pengolahan Makanan / Manufaktur"></label>
+        </div>
+
+        <div style="margin-top:12px;">
+            <button type="button" class="button primary" id="btnGenKeirekisho">✨ Generate Shokumu Keirekisho &amp; Jikoshoukai</button>
+        </div>
+
+        <div id="skOutputWrap" hidden style="display:grid; gap:14px; margin-top:16px;">
+            <div style="border:1px solid var(--line); border-radius:12px; padding:14px; background:#fbfcfa;">
+                <div class="vocab-head" style="justify-content:space-between; margin-bottom:6px;">
+                    <strong>1. Draf Shokumu Keirekisho (職務経歴書)</strong>
+                    <button type="button" class="button secondary sk-copy-btn" data-copy-target="skOutShokumu" style="min-height:34px; padding:4px 10px; font-size:.8rem;">Salin Teks</button>
+                </div>
+                <textarea id="skOutShokumu" rows="7" class="analyzer-textarea" style="font-size:.92rem;"></textarea>
+            </div>
+            <div style="border:1px solid var(--line); border-radius:12px; padding:14px; background:#fbfcfa;">
+                <div class="vocab-head" style="justify-content:space-between; margin-bottom:6px;">
+                    <strong>2. Jikoshoukai 1 Menit (Versi Desu / Masu)</strong>
+                    <button type="button" class="button secondary sk-copy-btn" data-copy-target="skOutDesu" style="min-height:34px; padding:4px 10px; font-size:.8rem;">Salin Teks</button>
+                </div>
+                <textarea id="skOutDesu" rows="4" class="analyzer-textarea" style="font-size:.92rem;"></textarea>
+            </div>
+            <div style="border:1px solid var(--line); border-radius:12px; padding:14px; background:#fbfcfa;">
+                <div class="vocab-head" style="justify-content:space-between; margin-bottom:6px;">
+                    <strong>3. Jikoshoukai 1 Menit (Versi Keigo Formal)</strong>
+                    <button type="button" class="button secondary sk-copy-btn" data-copy-target="skOutKeigo" style="min-height:34px; padding:4px 10px; font-size:.8rem;">Salin Teks</button>
+                </div>
+                <textarea id="skOutKeigo" rows="4" class="analyzer-textarea" style="font-size:.92rem;"></textarea>
+            </div>
+        </div>
+    </section>
 </main>
+
+<script>
+document.getElementById('btnGenKeirekisho')?.addEventListener('click', () => {
+    const btn = document.getElementById('btnGenKeirekisho');
+    const nama = document.getElementById('skNama').value.trim();
+    if (!nama) { alert('Isi nama terlebih dahulu.'); return; }
+    btn.disabled = true;
+    btn.textContent = 'Membuat draf...';
+    fetch(<?= json_encode(site_url('rirekisho/generate-keirekisho')) ?>, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            nama,
+            pendidikan: document.getElementById('skPendidikan').value.trim() || 'Sekolah Menengah / Universitas',
+            pengalaman: document.getElementById('skPengalaman').value.trim() || 'Proyek & pelatihan praktis',
+            skill: document.getElementById('skSkill').value.trim() || 'JLPT N4 / Dasar Bahasa Jepang',
+            target: document.getElementById('skTarget').value.trim() || 'Perusahaan Jepang',
+        }),
+    })
+    .then((r) => r.json())
+    .then((res) => {
+        if (res && res.ok) {
+            document.getElementById('skOutputWrap').hidden = false;
+            document.getElementById('skOutShokumu').value = res.shokumu || '';
+            document.getElementById('skOutDesu').value = res.desu_masu || '';
+            document.getElementById('skOutKeigo').value = res.keigo || '';
+        }
+    })
+    .finally(() => {
+        btn.disabled = false;
+        btn.textContent = '✨ Generate Shokumu Keirekisho & Jikoshoukai';
+    });
+});
+
+document.querySelectorAll('.sk-copy-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const el = document.getElementById(btn.dataset.copyTarget);
+        if (!el) return;
+        navigator.clipboard?.writeText(el.value);
+        const orig = btn.textContent;
+        btn.textContent = '✓ Tersalin!';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+    });
+});
+</script>
 
 <script>
 const TR_URL = <?= json_encode(site_url('rirekisho/translate')) ?>;

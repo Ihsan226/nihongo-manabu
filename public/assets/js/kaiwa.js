@@ -45,11 +45,17 @@
 
     function speak(text) {
         try {
-            if (!text || !('speechSynthesis' in window)) return;
+            if (!text) return;
+            const rate = parseFloat(rateSelect?.value || '1.0') || 1.0;
+            if (window.NihongoAudio) {
+                window.NihongoAudio.speak(text, { rate });
+                return;
+            }
+            if (!('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(text);
             u.lang = 'ja-JP';
-            u.rate = parseFloat(rateSelect?.value || '1.0') || 1.0;
+            u.rate = rate;
             window.speechSynthesis.speak(u);
         } catch (_) {
             // Abaikan error TTS agar alur dialog tidak terhenti

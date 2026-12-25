@@ -48,7 +48,25 @@ window.NihongoSpeechChecker = (function () {
         return best;
     }
 
-    function renderResult(container, heard, score) {
+    function highlightTarget(target, heard) {
+        const tRaw = String(target || '').trim();
+        if (!tRaw) return '';
+        const hNorm = normalizeJapanese(heard);
+        let html = '';
+        for (const ch of tRaw) {
+            const cNorm = normalizeJapanese(ch);
+            if (!cNorm) {
+                html += ch;
+            } else if (hNorm.includes(cNorm)) {
+                html += `<span style="color:#166534;background:#dcfce7;padding:0 2px;border-radius:3px;">${ch}</span>`;
+            } else {
+                html += `<span style="color:#b42318;text-decoration:underline wavy #b42318;padding:0 2px;">${ch}</span>`;
+            }
+        }
+        return html;
+    }
+
+    function renderResult(container, heard, score, targetText) {
         if (!container) return;
         let cls = 'score-low';
         let label = 'Coba Lagi';
@@ -59,10 +77,12 @@ window.NihongoSpeechChecker = (function () {
             cls = 'score-mid';
             label = 'Cukup Baik';
         }
+        const diffHtml = targetText ? `<div style="margin-top:4px;font-size:.88rem;">Target: ${highlightTarget(targetText, heard)}</div>` : '';
         container.hidden = false;
         container.innerHTML = `
             <span class="speech-heard">Yang terdengar: <strong>${heard}</strong></span>
             <span class="speech-badge ${cls}">${score}% · ${label}</span>
+            ${diffHtml}
         `;
     }
 
@@ -70,7 +90,7 @@ window.NihongoSpeechChecker = (function () {
         if (!SpeechRec) {
             if (resultContainer) {
                 resultContainer.hidden = false;
-                resultContainer.innerHTML = '<span class="speech-badge score-low">Browser Anda belum mendukung Speech Recognition (gunakan Chrome / Edge).</span>';
+                resultContainer.innerHTML = '<span class="speech-badge score-low">Browser / WebView ini belum mendukung Speech Recognition (gunakan Chrome / Edge atau perangkat Android dengan Google Speech).</span>';
             }
             return;
         }
@@ -94,7 +114,7 @@ window.NihongoSpeechChecker = (function () {
         rec.onresult = (event) => {
             const transcript = event.results?.[0]?.[0]?.transcript || '';
             const score = similarityScore(transcript, targetText, altTargetText || '');
-            renderResult(resultContainer, transcript, score);
+            renderResult(resultContainer, transcript, score, targetText);
         };
 
         rec.onerror = (event) => {
