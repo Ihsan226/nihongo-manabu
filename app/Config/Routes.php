@@ -17,9 +17,9 @@ $routes->post('video-history/mark', 'LearningEnhancementController::markVideoWat
 
 // Sensei AI Tutor (riwayat chat per pengguna)
 $routes->get('tutor', 'AiTutorController::index', ['filter' => 'auth']);
-$routes->get('tutor/history', 'AiTutorController::history', ['filter' => 'auth']);
-$routes->post('tutor/chat', 'AiTutorController::send', ['filter' => 'auth']);
-$routes->post('tutor/history/delete', 'AiTutorController::deleteHistory', ['filter' => 'auth']);
+$routes->get('tutor/history', 'AiTutorController::history');
+$routes->post('tutor/chat', 'AiTutorController::send', ['filter' => 'csrf']);
+$routes->post('tutor/history/delete', 'AiTutorController::deleteHistory', ['filter' => ['auth', 'csrf']]);
 
 // Pusat Persiapan & Simulasi Ujian JLPT (N5 - N1)
 $routes->get('jlpt', 'JlptController::index');
@@ -64,7 +64,7 @@ $routes->post('api/user/activity', 'SrsController::logActivity');
 // Simulasi Kaiwa & Mensetsu
 $routes->get('kaiwa', 'KaiwaController::index');
 $routes->get('kaiwa/voice-mensetsu', 'KaiwaController::voiceMensetsu');
-$routes->post('kaiwa/voice-evaluate', 'KaiwaController::voiceEvaluate');
+$routes->post('kaiwa/voice-evaluate', 'KaiwaController::voiceEvaluate', ['filter' => 'csrf']);
 $routes->get('kaiwa/(:segment)', 'KaiwaController::play/$1');
 
 // Kamus Mini & Pemecah Kalimat (Analyzer)
@@ -90,7 +90,7 @@ $routes->get('rirekisho/preview', 'RirekishoController::preview', ['filter' => '
 $routes->get('rirekisho/preview/(:num)', 'RirekishoController::preview/$1', ['filter' => 'auth']);
 $routes->post('rirekisho/delete/(:num)', 'RirekishoController::delete/$1', ['filter' => 'auth']);
 $routes->post('rirekisho/translate', 'RirekishoController::translate', ['filter' => 'auth']);
-$routes->post('rirekisho/generate-keirekisho', 'RirekishoController::generateKeirekisho', ['filter' => 'auth']);
+$routes->post('rirekisho/generate-keirekisho', 'RirekishoController::generateKeirekisho', ['filter' => 'csrf']);
 
 // Peluang Kerja Jepang / Job Matcher (Informasi & Pencocokan Kompetensi)
 $routes->get('loker', 'LokerController::index');
@@ -99,11 +99,15 @@ $routes->get('loker/refresh', 'LokerController::refresh');
 
 // Mini-Reading Dokkai, Persiapan Keberangkatan, Mistake Vault, & Catatan Pribadi
 $routes->get('dokkai', 'DokkaiController::index');
+$routes->get('latihan-menulis', 'WritingController::index');
+$routes->post('latihan-menulis/sakubun/check', 'WritingController::checkSakubun', ['filter' => 'csrf']);
+$routes->get('latihan-menulis/sakubun/history', 'WritingController::sakubunHistory');
+$routes->post('latihan-menulis/sakubun/delete', 'WritingController::deleteSakubunHistory', ['filter' => 'csrf']);
 $routes->get('persiapan-jepang', 'PersiapanController::index');
 $routes->get('persiapan-jepang/kurs', 'PersiapanController::kurs');
 $routes->post('persiapan-jepang/checklist', 'PersiapanController::toggleChecklist');
 $routes->get('mistake-vault', 'MistakeVaultController::index');
 $routes->post('mistake-vault/resolve', 'MistakeVaultController::resolve');
-$routes->post('mistake-vault/explain', 'MistakeVaultController::explain');
+$routes->post('mistake-vault/explain', 'MistakeVaultController::explain', ['filter' => 'csrf']);
 $routes->get('api/notes', 'NotesController::show');
 $routes->post('api/notes/save', 'NotesController::save');

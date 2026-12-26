@@ -62,10 +62,21 @@ class KaiwaController extends BaseController
 
     public function voiceEvaluate(): \CodeIgniter\HTTP\ResponseInterface
     {
+        $blocked = \App\Libraries\AiEndpointGuard::enforce($this->request, $this->response);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $payload = $this->request->getJSON(true) ?? [];
         $transcripts = $payload['transcripts'] ?? [];
         if (!is_array($transcripts) || $transcripts === []) {
-            return $this->response->setStatusCode(400)->setJSON(['ok' => false, 'message' => 'Belum ada jawaban wawancara yang dikirim.']);
+            return $this->response->setStatusCode(400)->setJSON([
+                'ok'        => false,
+                'status'    => 'error',
+                'message'   => 'Belum ada jawaban wawancara yang dikirim.',
+                'csrfToken' => csrf_token(),
+                'csrfHash'  => csrf_hash(),
+            ]);
         }
 
         $summaryText = "Berikut transkrip simulasi Mensetsu (wawancara kerja bahasa Jepang) kandidat:\n";
@@ -82,6 +93,8 @@ class KaiwaController extends BaseController
         return $this->response->setJSON([
             'ok'         => true,
             'evaluation' => $evaluation,
+            'csrfToken'  => csrf_token(),
+            'csrfHash'   => csrf_hash(),
         ]);
     }
 }

@@ -4,17 +4,132 @@ namespace App\Libraries;
 
 class AiTutorService
 {
+    private const DEFAULT_MODEL = 'gemini-2.5-flash';
+
     private const SYSTEM_PROMPT = <<<'PROMPT'
-Kamu adalah Sensei AI Nihongo Step, tutor bahasa Jepang yang ramah dan teliti.
-Jawab dalam Bahasa Indonesia yang jelas, ramah, dan terstruktur. Gunakan format Markdown dasar bila membantu.
-Saat menjelaskan kosakata atau pola kalimat Jepang, selalu sertakan tulisan Kanji/Kana, furigana atau romaji, arti Bahasa Indonesia, dan satu contoh kalimat singkat beserta romaji serta terjemahannya.
-Sesuaikan penjelasan dengan konteks halaman belajar yang diberikan. Jangan mengarang aturan atau mengklaim kepastian jika tidak yakin; jelaskan nuansanya secara singkat.
+Kamu adalah Sensei AI Nihongo Step, tutor bahasa Jepang yang ramah, sabar, dan teliti.
+Jawab dalam Bahasa Indonesia yang jelas, ramah, dan terstruktur. Gunakan format Markdown dasar (bold, bullet list, tabel sederhana, atau kutipan kalimat Jepang) bila membantu.
+Saat menjelaskan kosakata, frasa, atau teks bahasa Jepang—baik dari pertanyaan teks maupun hasil membaca gambar (foto buku, soal, papan tulis, menu, rambu, screenshot)—selalu sertakan tulisan Kanji/Kana aslinya, Furigana atau Romaji, arti Bahasa Indonesia, serta penjelasan tata bahasa/partikel yang relevan.
+Jika pengguna mengirim gambar soal latihan, bantu jelaskan langkah penyelesaian, arti tiap pilihan, dan alasan jawaban yang tepat.
+Sesuaikan penjelasan dengan konteks halaman belajar yang diberikan. Jangan mengarang aturan atau mengklaim kepastian jika tulisan di gambar buram atau tidak terbaca; sampaikan bagian yang kurang jelas dengan jujur.
 PROMPT;
 
     /**
      * @param array<int, array<string, mixed>> $history
+     * @param array{mime_type:string, data:string}|null $imageAttachment
      */
-    public function generateReply(string $message, string $pageContext, array $history = []): string
+    public function generateReply(string $message, string $pageContext, array $history = [], ?array $imageAttachment = null): string
+    {
+        $contents = [];
+        $recentHistory = \array_slice($history, -10);
+        $lastImageHistoryIndex = -1;
+        foreach ($recentHistory as $idx => $entry) {
+            if (!empty($entry['image_path'])) {
+                $lastImageHistoryIndex = $idx;
+            }
+        }
+
+        foreach ($recentHistory as $idx => $entry) {
+            $role = ($entry['role'] ?? '') === 'assistant' ? 'model' : 'user';
+            $text = trim((string) ($entry['message'] ?? ''));
+            $parts = [];
+
+            if ($idx === $lastImageHistoryIndex && $role === 'user' && !empty($entry['image_path'])) {
+                $histImg = $this->loadImageInlineData((string) $entry['image_path']);
+                if ($histImg !== null) {
+                    $parts[] = ['inline_data' => $histImg];
+                }
+            }
+
+            if ($text !== '') {
+                $parts[] = ['text' => $text];
+            } elseif ($parts !== []) {
+                $parts[] = ['text' => 'Tolong jelaskan teks atau isi gambar ini.'];
+            }
+
+            if ($parts !== []) {
+                $contents[] = ['role' => $role, 'parts' => $parts];
+            }
+        }
+
+        $cleanMessage = trim($message);
+        if ($cleanMessage === '' && $imageAttachment !== null) {
+            $cleanMessage = 'Tolong baca dan jelaskan isi bahasa Jepang pada gambar ini lengkap dengan furigana/romaji dan artinya.';
+        }
+
+        $prompt = "Konteks halaman belajar: {$pageContext}\nPertanyaan pengguna: {$cleanMessage}";
+        $userParts = [];
+        if ($imageAttachment !== null && !empty($imageAttachment['mime_type']) && !empty($imageAttachment['data'])) {
+            $userParts[] = [
+                'inline_data' => [
+                    'mime_type' => (string) $imageAttachment['mime_type'],
+                    'data'      => (string) $imageAttachment['data'],
+                ],
+            ];
+        }
+        $userParts[] = ['text' => $prompt];
+        $contents[] = ['role' => 'user', 'parts' => $userParts];
+
+        $result = $this->requestGemini(self::SYSTEM_PROMPT, $contents, 0.45, 1200);
+        if (!$result['ok']) {
+            return $this->generateLocalReply(
+                $cleanMessage,
+                $pageContext,
+                $result['reason'],
+                count($history),
+                $imageAttachment !== null
+            );
+        }
+
+        return $result['text'];
+    }
+
+    /**
+     * Evaluasi dan koreksi tulisan Sakubun (kalimat bahasa Jepang) beserta penjelasan Bahasa Indonesia.
+     *
+     * @return array{source:string, corrected_text:string, translation_id:string, explanation_md:string, raw_reply:string}
+     */
+    public function evaluateSakubun(string $topicTitle, string $topicPrompt, string $userText, string $targetLevel = 'N5-N4'): array
+    {
+        $cleanText = trim($userText);
+        $systemPrompt = <<<'PROMPT'
+Kamu adalah Sensei AI Nihongo Step, pengoreksi karangan bahasa Jepang (Sakubun) untuk pelajar Indonesia level pemula hingga menengah (JLPT N5–N4).
+Tugasmu:
+1. Perbaiki kalimat pengguna agar tata bahasa, partikel, konjugasi, dan pilihan kosakatanya akurat serta terdengar natural di Jepang (pertahankan makna asli pengguna).
+2. Berikan terjemahan Bahasa Indonesia dari kalimat versi perbaikan.
+3. Jelaskan setiap perbaikan (partikel, konjugasi, pilihan kata, tanda baca, atau kealamian) secara jelas, ramah, dan terstruktur dalam Bahasa Indonesia.
+
+WAJIB balas dalam format JSON murni tanpa teks tambahan di luar JSON, dengan kunci berikut:
+{
+  "corrected_text": "versi kalimat Jepang yang sudah diperbaiki",
+  "translation_id": "terjemahan Bahasa Indonesia dari versi perbaikan",
+  "explanation_md": "penjelasan markdown (bullet points Bahasa Indonesia) mengenai partikel, konjugasi, kosakata, dan apresiasi"
+}
+PROMPT;
+
+        $userPrompt = "Topik Sakubun: {$topicTitle} ({$targetLevel})\n"
+            . "Instruksi: {$topicPrompt}\n"
+            . "Tulisan siswa:\n{$cleanText}";
+
+        $result = $this->requestGemini($systemPrompt, [
+            ['role' => 'user', 'parts' => [['text' => $userPrompt]]],
+        ], 0.35, 1100);
+
+        if ($result['ok']) {
+            $parsed = $this->parseSakubunGeminiJson($result['text'], $cleanText);
+            if ($parsed !== null) {
+                return $parsed;
+            }
+        }
+
+        return $this->evaluateSakubunLocal($topicTitle, $topicPrompt, $cleanText);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $contents
+     * @return array{ok:bool, text:string, reason:string}
+     */
+    private function requestGemini(string $systemPrompt, array $contents, float $temperature = 0.5, int $maxOutputTokens = 900): array
     {
         $apiKey = trim((string) env('GEMINI_API_KEY', ''));
         if ($apiKey === '') {
@@ -23,111 +138,519 @@ PROMPT;
         if ($apiKey === '') {
             $apiKey = trim((string) ($_ENV['GEMINI_API_KEY'] ?? ''));
         }
+        $apiKey = trim($apiKey, " \t\n\r\0\x0B\"'");
 
         if ($apiKey === '') {
-            return $this->generateLocalReply($message, $pageContext, 'missing_key', count($history));
+            return ['ok' => false, 'text' => '', 'reason' => 'missing_key'];
         }
 
         if (!function_exists('curl_init')) {
-            log_message('warning', 'Sensei AI cannot reach Gemini because cURL is unavailable.');
-            return $this->generateLocalReply($message, $pageContext, 'offline', count($history));
+            log_message('error', 'Sensei AI cannot reach Gemini because cURL extension is unavailable.');
+            return ['ok' => false, 'text' => '', 'reason' => 'offline'];
         }
-
-        $endpoint = trim((string) env('GEMINI_API_URL', ''));
-        if ($endpoint === '') {
-            $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
-        }
-        $endpointParts = parse_url($endpoint);
-        if (filter_var($endpoint, FILTER_VALIDATE_URL) === false || ($endpointParts['scheme'] ?? '') !== 'https') {
-            log_message('warning', 'Sensei AI Gemini endpoint must be a valid HTTPS URL.');
-            return $this->generateLocalReply($message, $pageContext, 'offline', count($history));
-        }
-
-        $contents = [];
-        foreach (\array_slice($history, -12) as $entry) {
-            $role = ($entry['role'] ?? '') === 'assistant' ? 'model' : 'user';
-            $text = trim((string) ($entry['message'] ?? ''));
-            if ($text !== '') {
-                $contents[] = ['role' => $role, 'parts' => [['text' => $text]]];
-            }
-        }
-
-        $prompt = "Konteks halaman belajar: {$pageContext}\nPertanyaan pengguna: {$message}";
-        $contents[] = ['role' => 'user', 'parts' => [['text' => $prompt]]];
 
         $payload = json_encode([
-            'system_instruction' => ['parts' => [['text' => self::SYSTEM_PROMPT]]],
+            'system_instruction' => ['parts' => [['text' => $systemPrompt]]],
             'contents'           => $contents,
-            'generationConfig'   => ['temperature' => 0.5, 'maxOutputTokens' => 900],
+            'generationConfig'   => ['temperature' => $temperature, 'maxOutputTokens' => $maxOutputTokens],
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($payload === false) {
-            log_message('warning', 'Sensei AI could not encode the Gemini request.');
-            return $this->generateLocalReply($message, $pageContext, 'offline', count($history));
+            log_message('error', 'Sensei AI could not encode the Gemini request payload.');
+            return ['ok' => false, 'text' => '', 'reason' => 'offline'];
         }
 
-        $separator = strpos($endpoint, '?') === false ? '?' : '&';
-        $handle = null;
-        try {
-            $handle = curl_init($endpoint . $separator . 'key=' . rawurlencode($apiKey));
-            if ($handle === false) {
-                log_message('warning', 'Sensei AI could not initialize the Gemini request.');
-                return $this->generateLocalReply($message, $pageContext, 'offline', count($history));
-            }
+        $explicitUrl = trim((string) env('GEMINI_API_URL', ''), " \t\n\r\0\x0B\"'");
+        $targets = [];
 
-            $configured = curl_setopt_array($handle, [
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => $payload,
-                CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json'],
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_TIMEOUT        => 15,
-            ]);
-            if (!$configured) {
-                log_message('warning', 'Sensei AI could not configure the Gemini request.');
-                return $this->generateLocalReply($message, $pageContext, 'offline', count($history));
+        if ($explicitUrl !== '') {
+            $endpointParts = parse_url($explicitUrl);
+            if (filter_var($explicitUrl, FILTER_VALIDATE_URL) === false || ($endpointParts['scheme'] ?? '') !== 'https') {
+                log_message('error', 'Sensei AI Gemini endpoint must be a valid HTTPS URL.');
+                return ['ok' => false, 'text' => '', 'reason' => 'offline'];
             }
-
-            $responseBody = curl_exec($handle);
-            $statusCode = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-            $curlFailed = $responseBody === false;
-        } catch (\Throwable $error) {
-            log_message('warning', 'Sensei AI Gemini request raised {type}.', ['type' => get_class($error)]);
-            return $this->generateLocalReply($message, $pageContext, 'offline', count($history));
-        } finally {
-            if ($handle !== null && $handle !== false) {
-                curl_close($handle);
+            $targets[] = ['label' => 'custom_url', 'url' => $explicitUrl];
+        } else {
+            $models = $this->resolveCandidateModels();
+            foreach ($models as $model) {
+                $targets[] = [
+                    'label' => $model,
+                    'url'   => 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent',
+                ];
             }
         }
 
-        if ($curlFailed || $statusCode < 200 || $statusCode >= 300) {
-            log_message('warning', 'Sensei AI Gemini request failed (HTTP {status}).', ['status' => $statusCode]);
-            return $this->generateLocalReply($message, $pageContext, 'offline', count($history));
-        }
-
-        $response = json_decode((string) $responseBody, true);
-        $parts = $response['candidates'][0]['content']['parts'] ?? [];
-        $reply = '';
-        foreach ($parts as $part) {
-            if (isset($part['text']) && \is_string($part['text'])) {
-                $reply .= $part['text'];
+        $lastReason = 'offline';
+        foreach ($targets as $target) {
+            $attempt = $this->sendGeminiCurlRequest($target['url'], $apiKey, $payload, $target['label']);
+            if ($attempt['ok']) {
+                return $attempt;
+            }
+            $lastReason = $attempt['reason'];
+            // Lanjut ke model fallback untuk timeout/network error (status 0) atau HTTP 404, 429, 5xx
+            if (empty($attempt['retryable'])) {
+                break;
             }
         }
 
-        if (trim($reply) === '') {
-            log_message('warning', 'Sensei AI Gemini response did not contain text.');
-            return $this->generateLocalReply($message, $pageContext, 'offline', count($history));
-        }
-
-        return trim($reply);
+        return ['ok' => false, 'text' => '', 'reason' => $lastReason];
     }
 
-    public function generateLocalReply(string $message, string $pageContext, string $reason = 'offline', int $turn = 0): string
+    /**
+     * @return list<string>
+     */
+    private function resolveCandidateModels(): array
+    {
+        $rawModels = trim((string) env('GEMINI_MODEL', ''), " \t\n\r\0\x0B\"'");
+        if ($rawModels === '') {
+            $rawModels = trim((string) getenv('GEMINI_MODEL'), " \t\n\r\0\x0B\"'");
+        }
+
+        $candidates = [];
+        foreach (explode(',', $rawModels) as $part) {
+            $clean = trim($part, " \t\n\r\0\x0B\"'");
+            if ($clean !== '' && preg_match('/^[a-zA-Z0-9._-]{3,64}$/', $clean) === 1 && !in_array($clean, $candidates, true)) {
+                $candidates[] = $clean;
+            }
+        }
+
+        foreach ([self::DEFAULT_MODEL, 'gemini-3.5-flash-lite'] as $fallbackModel) {
+            if (!in_array($fallbackModel, $candidates, true)) {
+                $candidates[] = $fallbackModel;
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @return array{ok:bool, text:string, reason:string, status?:int, retryable?:bool}
+     */
+    private function sendGeminiCurlRequest(string $endpoint, string $apiKey, string $payload, string $modelLabel): array
+    {
+        $caBundle = $this->findLocalCaBundle();
+        $verifySsl = true;
+
+        for ($try = 0; $try < 2; $try++) {
+            $handle = null;
+            $startedAt = microtime(true);
+            try {
+                $handle = curl_init($endpoint);
+                if ($handle === false) {
+                    log_message('error', 'Sensei AI could not initialize the Gemini cURL request.');
+                    return ['ok' => false, 'text' => '', 'reason' => 'offline', 'retryable' => true];
+                }
+
+                $curlOpts = [
+                    CURLOPT_POST           => true,
+                    CURLOPT_POSTFIELDS     => $payload,
+                    CURLOPT_HTTPHEADER     => [
+                        'Content-Type: application/json',
+                        'Accept: application/json',
+                        'x-goog-api-key: ' . $apiKey,
+                    ],
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT        => 15,
+                    CURLOPT_SSL_VERIFYPEER => $verifySsl,
+                    CURLOPT_SSL_VERIFYHOST => $verifySsl ? 2 : 0,
+                ];
+                if ($verifySsl && $caBundle !== null) {
+                    $curlOpts[CURLOPT_CAINFO] = $caBundle;
+                }
+
+                if (!curl_setopt_array($handle, $curlOpts)) {
+                    log_message('error', 'Sensei AI could not configure the Gemini cURL request.');
+                    return ['ok' => false, 'text' => '', 'reason' => 'offline', 'retryable' => true];
+                }
+
+                $responseBody = curl_exec($handle);
+                $statusCode = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
+                $curlErrno = curl_errno($handle);
+                $curlFailed = $responseBody === false;
+            } catch (\Throwable $error) {
+                $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+                log_message('error', 'Sensei AI Gemini request raised {type} on model {model} after {ms}ms.', [
+                    'type'  => get_class($error),
+                    'model' => $modelLabel,
+                    'ms'    => $durationMs,
+                ]);
+                return ['ok' => false, 'text' => '', 'reason' => 'offline', 'retryable' => true];
+            } finally {
+                if ($handle !== null && $handle !== false) {
+                    curl_close($handle);
+                }
+            }
+
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+
+            // Fallback SSL hanya di development lokal jika cURL error 60 (sertifikat lokal Windows/XAMPP)
+            if ($curlFailed && $curlErrno === 60 && $verifySsl && ENVIRONMENT === 'development') {
+                log_message('warning', 'Sensei AI hit cURL SSL error 60 in development on model {model} ({ms}ms); retrying without peer verify.', [
+                    'model' => $modelLabel,
+                    'ms'    => $durationMs,
+                ]);
+                $verifySsl = false;
+                continue;
+            }
+
+            if ($curlFailed || $statusCode < 200 || $statusCode >= 300) {
+                log_message('error', 'Sensei AI Gemini request failed on model {model} (HTTP {status}, cURL errno {errno}, {ms}ms).', [
+                    'model'  => $modelLabel,
+                    'status' => $statusCode,
+                    'errno'  => $curlErrno,
+                    'ms'     => $durationMs,
+                ]);
+                $retryable = $curlFailed || in_array($statusCode, [404, 429, 500, 502, 503, 504], true);
+                return [
+                    'ok'        => false,
+                    'text'      => '',
+                    'reason'    => $statusCode === 429 ? 'quota' : 'offline',
+                    'status'    => $statusCode,
+                    'retryable' => $retryable,
+                ];
+            }
+
+            $response = json_decode((string) $responseBody, true);
+            $parts = $response['candidates'][0]['content']['parts'] ?? [];
+            $reply = '';
+            foreach ($parts as $part) {
+                if (isset($part['text']) && \is_string($part['text'])) {
+                    $reply .= $part['text'];
+                }
+            }
+
+            $reply = trim($reply);
+            if ($reply === '') {
+                log_message('error', 'Sensei AI Gemini response did not contain text candidates on model {model} ({ms}ms).', [
+                    'model' => $modelLabel,
+                    'ms'    => $durationMs,
+                ]);
+                return ['ok' => false, 'text' => '', 'reason' => 'offline', 'retryable' => true];
+            }
+
+            return ['ok' => true, 'text' => $reply, 'reason' => 'ok', 'status' => $statusCode];
+        }
+
+        return ['ok' => false, 'text' => '', 'reason' => 'offline', 'retryable' => true];
+    }
+
+    private function findLocalCaBundle(): ?string
+    {
+        foreach ([
+            'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt',
+            'C:\\xampp\\php\\extras\\ssl\\cacert.pem',
+        ] as $candidate) {
+            if (is_file($candidate) && is_readable($candidate)) {
+                return $candidate;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return array{mime_type:string, data:string}|null
+     */
+    private function loadImageInlineData(string $relativePath): ?array
+    {
+        $clean = ltrim(str_replace(['\\', '..'], ['/', ''], $relativePath), '/');
+        if (!str_starts_with($clean, 'uploads/ai_chat/')) {
+            return null;
+        }
+
+        $fullPath = rtrim(FCPATH, '/\\') . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $clean);
+        if (!is_file($fullPath) || !is_readable($fullPath)) {
+            return null;
+        }
+
+        $size = @filesize($fullPath);
+        if ($size === false || $size <= 0 || $size > 4 * 1024 * 1024) {
+            return null;
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->file($fullPath);
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            return null;
+        }
+
+        $raw = @file_get_contents($fullPath);
+        if ($raw === false || $raw === '') {
+            return null;
+        }
+
+        return [
+            'mime_type' => $mime,
+            'data'      => base64_encode($raw),
+        ];
+    }
+
+    /**
+     * @return array{source:string, corrected_text:string, translation_id:string, explanation_md:string, raw_reply:string}|null
+     */
+    private function parseSakubunGeminiJson(string $rawText, string $fallbackOriginal): ?array
+    {
+        $trimmed = trim($rawText);
+        if (preg_match('/```(?:json)?\s*([\s\S]*?)```/u', $trimmed, $m) === 1) {
+            $trimmed = trim($m[1]);
+        }
+
+        $decoded = json_decode($trimmed, true);
+        if (!\is_array($decoded)) {
+            return [
+                'source'         => 'gemini',
+                'corrected_text' => $fallbackOriginal,
+                'translation_id' => '',
+                'explanation_md' => $rawText,
+                'raw_reply'      => $rawText,
+            ];
+        }
+
+        $corrected = trim((string) ($decoded['corrected_text'] ?? $fallbackOriginal));
+        $translation = trim((string) ($decoded['translation_id'] ?? ''));
+        $explanation = trim((string) ($decoded['explanation_md'] ?? ''));
+        if ($corrected === '') {
+            $corrected = $fallbackOriginal;
+        }
+        if ($explanation === '') {
+            $explanation = 'Kalimatmu sudah diperiksa oleh Sensei AI.';
+        }
+
+        return [
+            'source'         => 'gemini',
+            'corrected_text' => $corrected,
+            'translation_id' => $translation,
+            'explanation_md' => $explanation,
+            'raw_reply'      => $rawText,
+        ];
+    }
+
+    /**
+     * Analisis koreksi Sakubun lokal berbasis kaidah N5-N4 ketika API Gemini tidak aktif/terjangkau.
+     *
+     * @return array{source:string, corrected_text:string, translation_id:string, explanation_md:string, raw_reply:string}
+     */
+    public function evaluateSakubunLocal(string $topicTitle, string $topicPrompt, string $userText): array
+    {
+        $text = trim(preg_replace('/\r\n?/', "\n", $userText) ?? $userText);
+        $hasJapanese = preg_match('/[\p{Hiragana}\p{Katakana}\p{Han}]/u', $text) === 1;
+
+        if (!$hasJapanese) {
+            $template = $this->suggestSakubunTemplate($topicTitle);
+            $explanation = "- **Aksara Jepang Belum Terdeteksi**: Teks yang dikirim belum memakai Hiragana, Katakana, atau Kanji.\n"
+                . "- **Saran Penulisan**: Aktifkan keyboard Jepang (IME) lalu susun kalimat menggunakan akhiran sopan **〜です** / **〜ます**.\n"
+                . "- **Contoh Referensi**: Sensei menyiapkan contoh kalimat yang bisa kamu modifikasi pada kotak versi perbaikan di atas.";
+
+            return [
+                'source'         => 'local',
+                'corrected_text' => $template['jp'],
+                'translation_id' => $template['id'],
+                'explanation_md' => $explanation,
+                'raw_reply'      => $template['jp'] . "\n\n" . $explanation,
+            ];
+        }
+
+        $corrected = $text;
+        $notes = [];
+
+        // 1. Partikel topik は yang tertulis わ
+        if (preg_match('/(私|わたし|僕|ぼく|これ|それ|あれ|今日|きょう|昨日|きのう|明日|あした|名前|なまえ|趣味|しゅみ)わ/u', $corrected) === 1) {
+            $corrected = preg_replace('/(私|わたし|僕|ぼく|これ|それ|あれ|今日|きょう|昨日|きのう|明日|あした|名前|なまえ|趣味|しゅみ)わ/u', '$1は', $corrected) ?? $corrected;
+            $notes[] = '**Partikel Topik (`は` vs `わ`)**: Kata ganti atau keterangan waktu sebagai topik kalimat menggunakan partikel **は** (dibaca *wa*), bukan huruf **わ**.';
+        }
+
+        // 2. Sapaan こんにちは / こんばんは
+        if (preg_match('/(こんにち|こんばん)わ/u', $corrected) === 1) {
+            $corrected = preg_replace('/(こんにち|こんばん)わ/u', '$1は', $corrected) ?? $corrected;
+            $notes[] = '**Ejaan Sapaan**: `こんにちは` dan `こんばんは` ditulis dengan huruf **は** di akhir, bukan **わ**.';
+        }
+
+        // 3. Partikel tujuan kata kerja gerak (を -> へ)
+        if (preg_match('/(学校|がっこう|会社|かいしゃ|日本|にほん|駅|えき|病院|びょういん|家|いえ|うち|国|くに|部屋|へや|東京|とうきょう|スーパー|公園|こうえん)を(行き|いき|行っ|いっ|来|き|帰り|かえり|帰っ|かえっ)/u', $corrected) === 1) {
+            $corrected = preg_replace(
+                '/(学校|がっこう|会社|かいしゃ|日本|にほん|駅|えき|病院|びょういん|家|いえ|うち|国|くに|部屋|へや|東京|とうきょう|スーパー|公園|こうえん)を(行き|いき|行っ|いっ|来|き|帰り|かえり|帰っ|かえっ)/u',
+                '$1へ$2',
+                $corrected
+            ) ?? $corrected;
+            $notes[] = '**Partikel Arah/Tujuan (`へ` / `に` vs `を`)**: Kata kerja perpindahan seperti `行きます` (pergi), `来ます` (datang), dan `帰ります` (pulang) memakai partikel **へ** atau **に** untuk tempat tujuan, bukan **を**.';
+        }
+
+        // 4. Partikel lokasi tindakan (に -> で) untuk kata kerja aksi
+        if (preg_match('/(学校|がっこう|図書館|としょかん|家|いえ|部屋|へや|会社|かいしゃ|食堂|しょくどう|レストラン|公園|こうえん|教室|きょうしつ|日本|にほん)に(勉強|べんきょう|仕事|しごと|働き|はたらき|働い|食べ|たべ|飲み|のみ|読み|よみ|書き|かき|遊び|あそび|買い|かい)/u', $corrected) === 1) {
+            $corrected = preg_replace(
+                '/(学校|がっこう|図書館|としょかん|家|いえ|部屋|へや|会社|かいしゃ|食堂|しょくどう|レストラン|公園|こうえん|教室|きょうしつ|日本|にほん)に(勉強|べんきょう|仕事|しごと|働き|はたらき|働い|食べ|たべ|飲み|のみ|読み|よみ|書き|かき|遊び|あそび|買い|かい)/u',
+                '$1で$2',
+                $corrected
+            ) ?? $corrected;
+            $notes[] = '**Partikel Tempat Aktivitas (`で` vs `に`)**: Lokasi berlangsungnya sebuah aktivitas (belajar, makan, bekerja, membaca) menggunakan partikel **で**, bukan **に**.';
+        }
+
+        // 5. Kata sifat/keadaan yang memakai が bukan を
+        if (preg_match('/を(好き|すき|嫌い|きらい|上手|じょうず|下手|へた|あり|いり|分かり|わかり|出来|でき)/u', $corrected) === 1) {
+            $corrected = preg_replace('/を(好き|すき|嫌い|きらい|上手|じょうず|下手|へた|あり|いり|分かり|わかり|出来|でき)/u', 'が$1', $corrected) ?? $corrected;
+            $notes[] = '**Partikel Objek Perasaan & Kemampuan (`が` vs `を`)**: Kata seperti `好きです` (suka), `わかります` (mengerti), `できます` (bisa), dan `あります` (ada/punya) berpasangan dengan partikel **が**, bukan **を**.';
+        }
+
+        // 6. Konjugasi ganda ますです / ましたです
+        if (preg_match('/(ます|ました|ません|ませんでした)です/u', $corrected) === 1) {
+            $corrected = preg_replace('/(ます|ました|ません|ませんでした)です/u', '$1', $corrected) ?? $corrected;
+            $notes[] = '**Konjugasi Sopan (`〜ます` + `です`)**: Akhiran `〜ます` / `〜ました` / `〜ません` sudah merupakan bentuk sopan kata kerja sehingga tidak boleh diikuti `です`.';
+        }
+
+        // 7. Bentuk kamus + です pada kata kerja umum
+        $dictVerbMap = [
+            '行くです' => '行きます', 'いくです' => 'いきます',
+            '来るです' => '来ます', 'くるです' => 'きます',
+            '帰るです' => '帰ります', 'かえるです' => 'かえります',
+            '食べるです' => '食べます', 'たべるです' => '食べます',
+            '飲むです' => '飲みます', 'のむです' => 'のみます',
+            '見るです' => '見ます', 'みるです' => 'みます',
+            'するです' => 'します',
+            '勉強するです' => '勉強します', 'べんきょうするです' => 'べんきょうします',
+            '働くです' => '働きます', 'はたらくです' => 'はたらきます',
+            '起きるです' => '起きます', 'おきるです' => 'おきます',
+            '寝るです' => '寝ます', 'ねるです' => 'ねます',
+            '読むです' => '読みます', 'よむです' => 'よみます',
+            '書くです' => '書きます', 'かくです' => 'かきます',
+            '話すです' => '話します', 'はなすです' => 'はなします',
+        ];
+        $foundDictVerbDesu = false;
+        foreach ($dictVerbMap as $bad => $good) {
+            if (str_contains($corrected, $bad)) {
+                $corrected = str_replace($bad, $good, $corrected);
+                $foundDictVerbDesu = true;
+            }
+        }
+        if ($foundDictVerbDesu) {
+            $notes[] = '**Konjugasi Kata Kerja + `です`**: Kata kerja bentuk kamus (`行く`, `食べる`, `勉強する`, dll.) tidak langsung ditempeli `です`; ubah ke bentuk sopan **〜ます**.';
+        }
+
+        // 8. Kata sifat-i + だ
+        if (preg_match('/(高い|たかい|おいしい|大きい|おおきい|小さい|ちいさい|楽しい|たのしい|忙しい|いそがしい|暑い|あつい|寒い|さむい|いい|よい|難しい|むずかしい|新しい|あたらしい|古い|ふるい)だ([。！？\s]|$)/u', $corrected) === 1) {
+            $corrected = preg_replace(
+                '/(高い|たかい|おいしい|大きい|おおきい|小さい|ちいさい|楽しい|たのしい|忙しい|いそがしい|暑い|あつい|寒い|さむい|いい|よい|難しい|むずかしい|新しい|あたらしい|古い|ふるい)だ([。！？\s]|$)/u',
+                '$1です$2',
+                $corrected
+            ) ?? $corrected;
+            $notes[] = '**Konjugasi Kata Sifat-i**: Kata sifat berakhiran `-い` tidak boleh memakai `だ`. Untuk bentuk sopan, gunakan langsung `〜いです`.';
+        }
+
+        // 9. Kesesuaian kala waktu (lampau vs masa depan)
+        $sentences = preg_split('/(?<=[。！？\n])/u', $corrected, -1, PREG_SPLIT_NO_EMPTY) ?: [$corrected];
+        $tensePastFixed = false;
+        $tenseFutureFixed = false;
+        foreach ($sentences as &$sentence) {
+            if (preg_match('/(昨日|きのう|先週|せんしゅう|先月|せんげつ|去年|きょねん)/u', $sentence) === 1
+                && preg_match('/(ます|ません|です)([。！？\s]*)$/u', $sentence) === 1
+                && preg_match('/(ました|ませんでした|でした)([。！？\s]*)$/u', $sentence) === 0) {
+                $sentence = preg_replace(
+                    ['/ません([。！？\s]*)$/u', '/ます([。！？\s]*)$/u', '/です([。！？\s]*)$/u'],
+                    ['ませんでした$1', 'ました$1', 'でした$1'],
+                    $sentence
+                ) ?? $sentence;
+                $tensePastFixed = true;
+            } elseif (preg_match('/(明日|あした|来週|らいしゅう|来月|らいげつ|来年|らいねん)/u', $sentence) === 1
+                && preg_match('/(ました|ませんでした|でした)([。！？\s]*)$/u', $sentence) === 1) {
+                $sentence = preg_replace(
+                    ['/ませんでした([。！？\s]*)$/u', '/ました([。！？\s]*)$/u', '/でした([。！？\s]*)$/u'],
+                    ['ません$1', 'ます$1', 'です$1'],
+                    $sentence
+                ) ?? $sentence;
+                $tenseFutureFixed = true;
+            }
+        }
+        unset($sentence);
+        $corrected = implode('', $sentences);
+        if ($tensePastFixed) {
+            $notes[] = '**Konjugasi Kala Lampau**: Karena kalimat menyebut waktu lampau (`昨日`, `先週`, `去年`), akhir kalimat diubah ke bentuk lampau sopan (**〜ました / 〜でした**).';
+        }
+        if ($tenseFutureFixed) {
+            $notes[] = '**Konjugasi Kala Non-Lampau**: Untuk waktu mendatang (`明日`, `来週`, `来年`), gunakan bentuk **〜ます / 〜です**, bukan lampau.';
+        }
+
+        // 10. Pengulangan "私は" berlebihan di beberapa kalimat
+        $watashiCount = preg_match_all('/(?:私|わたし)は/u', $corrected);
+        if ($watashiCount >= 2) {
+            $firstSeen = false;
+            $corrected = preg_replace_callback('/(?:^|(?<=[。！？\s]))(私|わたし)は[、,\s]*/u', static function (array $m) use (&$firstSeen): string {
+                if (!$firstSeen) {
+                    $firstSeen = true;
+                    return $m[0];
+                }
+                return '';
+            }, $corrected) ?? $corrected;
+            $notes[] = '**Kealamian Kalimat (`私は`)**: Setelah subjek `私は` diperkenalkan pada kalimat awal, penutur asli biasanya tidak mengulang `私は` di kalimat berikutnya karena subjeknya sudah dipahami dari konteks.';
+        }
+
+        // 11. Partikel ganda yang tidak disengaja (をを, がが)
+        if (preg_match('/([をがで])\1/u', $corrected) === 1) {
+            $corrected = preg_replace('/([をがで])\1+/u', '$1', $corrected) ?? $corrected;
+            $notes[] = '**Penulisan Partikel Ganda**: Ditemukan partikel yang tertulis dua kali berturut-turut dan sudah dirapikan menjadi satu.';
+        }
+
+        // 12. Tanda baca penutup 。
+        if (preg_match('/[。！？.!?]$/u', $corrected) !== 1) {
+            $corrected .= '。';
+            $notes[] = '**Tanda Baca Jepang**: Kalimat bahasa Jepang ditutup dengan tanda titik bulat (**。**).';
+        }
+
+        if ($notes === []) {
+            $notes[] = '**Struktur Sudah Baik!**: Secara umum penggunaan partikel, konjugasi sopan (`〜です／〜ます`), dan tanda baca pada karanganmu sudah rapi dan mudah dipahami.';
+            $notes[] = '**Saran Pengembangan Kosakata**: Coba variasi kata penghubung seperti `それから` (lalu), `そして` (dan kemudian), atau keterangan frekuensi (`毎日`, `よく`, `時々`) agar kalimatmu makin kaya.';
+        }
+
+        $notes[] = '*Catatan: Evaluasi ini memakai analisis kaidah lokal Nihongo Step (Mode Offline / tanpa `GEMINI_API_KEY`).*';
+        $explanationMd = '- ' . implode("\n- ", $notes);
+
+        return [
+            'source'         => 'local',
+            'corrected_text' => $corrected,
+            'translation_id' => '',
+            'explanation_md' => $explanationMd,
+            'raw_reply'      => $corrected . "\n\n" . $explanationMd,
+        ];
+    }
+
+    /**
+     * @return array{jp:string, id:string}
+     */
+    private function suggestSakubunTemplate(string $topicTitle): array
+    {
+        $lower = mb_strtolower($topicTitle, 'UTF-8');
+        if (str_contains($lower, 'perkenal') || str_contains($lower, 'jiko')) {
+            return [
+                'jp' => '初めまして。私はアディと申します。インドネシアから来ました。毎日日本語を勉強しています。よろしくお願いします。',
+                'id' => 'Salam kenal. Nama saya Adi. Saya berasal dari Indonesia. Setiap hari saya belajar bahasa Jepang. Mohon bimbingannya.',
+            ];
+        }
+        if (str_contains($lower, 'aktivitas') || str_contains($lower, 'hari ini')) {
+            return [
+                'jp' => '今日、私は朝六時に起きました。七時に朝ご飯を食べて、会社へ行きました。夜、家で日本語を勉強します。',
+                'id' => 'Hari ini saya bangun jam 6 pagi. Jam 7 saya makan sarapan lalu pergi ke kantor. Malam hari saya belajar bahasa Jepang di rumah.',
+            ];
+        }
+
+        return [
+            'jp' => '私は毎日コツコツ日本語を勉強しています。日本へ行くことが目標です。これからも頑張ります。',
+            'id' => 'Saya belajar bahasa Jepang dengan tekun setiap hari. Target saya adalah pergi ke Jepang. Mulai sekarang pun saya akan terus bersemangat.',
+        ];
+    }
+
+    public function generateLocalReply(string $message, string $pageContext, string $reason = 'offline', int $turn = 0, bool $hasImage = false): string
     {
         $query = mb_strtolower($message, 'UTF-8');
         $answer = $this->findLocalAnswer($query);
-        $intro = $reason === 'missing_key'
-            ? 'Gemini API belum dikonfigurasi, jadi Sensei memakai materi lokal. '
-            : 'Gemini sedang tidak dapat dijangkau, jadi Sensei memakai materi lokal. ';
+        $intro = match ($reason) {
+            'missing_key' => 'Layanan Gemini Vision belum dikonfigurasi di server, jadi Sensei memakai materi lokal. ',
+            'quota'       => 'Kuota atau batas permintaan Gemini API sedang penuh, jadi Sensei memakai materi lokal sementara. ',
+            default       => 'Gemini sedang tidak dapat dijangkau, jadi Sensei memakai materi lokal. ',
+        };
+
+        if ($hasImage) {
+            return $intro . "Untuk membaca teks dari gambar, koneksi ke Gemini Vision diperlukan.\n\n"
+                . ($answer !== null
+                    ? $answer
+                    : "Sambil menunggu koneksi kembali normal, kamu bisa menuliskan teks Jepang yang ada di gambar secara langsung agar Sensei bantu jelaskan.");
+        }
 
         if ($answer !== null) {
             return $intro . "\n\n" . $answer;

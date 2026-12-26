@@ -107,6 +107,7 @@
         });
     });
 
+    let mvCsrfHash = <?= json_encode(csrf_hash()) ?>;
     document.querySelectorAll('.mv-explain-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
             const id = btn.dataset.id;
@@ -116,18 +117,25 @@
             box.textContent = 'Meminta penjelasan Sensei AI...';
             fetch(<?= json_encode(site_url('mistake-vault/explain')) ?>, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': mvCsrfHash,
+                },
                 body: JSON.stringify({
                     question: btn.dataset.question,
                     user_answer: btn.dataset.user,
                     correct_answer: btn.dataset.correct,
                 }),
             })
-            .then((r) => r.json())
-            .then((res) => {
-                box.textContent = (res && res.explanation) ? res.explanation : 'Penjelasan tidak tersedia.';
+            .then(async (r) => {
+                const res = await r.json().catch(() => ({}));
+                if (res && res.csrfHash) mvCsrfHash = res.csrfHash;
+                if (!r.ok) {
+                    throw new Error(res.message || 'Penjelasan tidak tersedia.');
+                }
+                box.textContent = res.explanation || 'Penjelasan tidak tersedia.';
             })
-            .catch(() => { box.textContent = 'Gagal menghubungi Sensei AI.'; });
+            .catch((err) => { box.textContent = err.message || 'Gagal menghubungi Sensei AI.'; });
         });
     });
 

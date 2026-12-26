@@ -245,6 +245,11 @@ class RirekishoController extends BaseController
 
     public function generateKeirekisho(): ResponseInterface
     {
+        $blocked = \App\Libraries\AiEndpointGuard::enforce($this->request, $this->response);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $payload = $this->request->getJSON(true) ?? [];
         $nama = trim((string) ($payload['nama'] ?? ''));
         $pendidikan = trim((string) ($payload['pendidikan'] ?? ''));
@@ -253,7 +258,13 @@ class RirekishoController extends BaseController
         $target = trim((string) ($payload['target'] ?? ''));
 
         if ($nama === '') {
-            return $this->response->setStatusCode(400)->setJSON(['ok' => false, 'message' => 'Nama wajib diisi.']);
+            return $this->response->setStatusCode(400)->setJSON([
+                'ok'        => false,
+                'status'    => 'error',
+                'message'   => 'Nama wajib diisi.',
+                'csrfToken' => csrf_token(),
+                'csrfHash'  => csrf_hash(),
+            ]);
         }
 
         // Template lokal yang selalu siap (fallback cepat) + pengayaan Sensei AI jika tersedia
@@ -290,6 +301,8 @@ class RirekishoController extends BaseController
             'shokumu'   => $shokumu,
             'desu_masu' => $desuMasu,
             'keigo'     => $keigo,
+            'csrfToken' => csrf_token(),
+            'csrfHash'  => csrf_hash(),
         ]);
     }
 

@@ -11,7 +11,7 @@ class AiChatMessageModel extends Model
     protected $table = 'ai_chat_messages';
     protected $primaryKey = 'id';
     protected $returnType = 'array';
-    protected $allowedFields = ['user_id', 'role', 'message', 'page_context', 'created_at'];
+    protected $allowedFields = ['user_id', 'role', 'message', 'image_path', 'page_context', 'created_at'];
     protected $useTimestamps = false;
 
     /**
@@ -42,7 +42,7 @@ class AiChatMessageModel extends Model
         return array_reverse($messages);
     }
 
-    public function addMessageForUser(int $userId, string $role, string $message, string $pageContext): int
+    public function addMessageForUser(int $userId, string $role, string $message, string $pageContext, ?string $imagePath = null): int
     {
         if ($userId < 1 || !\in_array($role, ['user', 'assistant'], true)) {
             throw new InvalidArgumentException('Pengguna dan peran pesan tidak valid.');
@@ -52,6 +52,7 @@ class AiChatMessageModel extends Model
             'user_id'      => $userId,
             'role'         => $role,
             'message'      => $message,
+            'image_path'   => $imagePath,
             'page_context' => $pageContext,
             'created_at'   => date('Y-m-d H:i:s'),
         ], true);

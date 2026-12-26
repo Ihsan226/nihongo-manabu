@@ -35,13 +35,24 @@ class MistakeVaultController extends BaseController
 
     public function explain(): ResponseInterface
     {
+        $blocked = \App\Libraries\AiEndpointGuard::enforce($this->request, $this->response);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $payload = $this->request->getJSON(true) ?? [];
         $question = trim((string) ($payload['question'] ?? ''));
         $userAnswer = trim((string) ($payload['user_answer'] ?? ''));
         $correctAnswer = trim((string) ($payload['correct_answer'] ?? ''));
 
         if ($question === '' || $correctAnswer === '') {
-            return $this->response->setStatusCode(400)->setJSON(['ok' => false, 'message' => 'Data soal tidak lengkap.']);
+            return $this->response->setStatusCode(400)->setJSON([
+                'ok'        => false,
+                'status'    => 'error',
+                'message'   => 'Data soal tidak lengkap.',
+                'csrfToken' => csrf_token(),
+                'csrfHash'  => csrf_hash(),
+            ]);
         }
 
         $prompt = "Jelaskan secara ringkas dan jelas mengapa jawaban yang benar untuk soal bahasa Jepang berikut adalah \"{$correctAnswer}\", bukan \"{$userAnswer}\".\nSoal: {$question}";
@@ -50,6 +61,8 @@ class MistakeVaultController extends BaseController
         return $this->response->setJSON([
             'ok'          => true,
             'explanation' => $explanation,
+            'csrfToken'   => csrf_token(),
+            'csrfHash'    => csrf_hash(),
         ]);
     }
 }

@@ -132,17 +132,25 @@
         mainCard.hidden = true;
         evalCard.hidden = false;
         const payload = questions.map((q, i) => ({ question: q.jp, answer: answers[i] }));
+        let csrfHash = <?= json_encode(csrf_hash()) ?>;
         fetch(<?= json_encode(site_url('kaiwa/voice-evaluate')) ?>, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfHash,
+            },
             body: JSON.stringify({ transcripts: payload }),
         })
-        .then((r) => r.json())
-        .then((res) => {
-            evalBody.textContent = (res && res.evaluation) ? res.evaluation : 'Evaluasi selesai.';
+        .then(async (r) => {
+            const res = await r.json().catch(() => ({}));
+            if (res && res.csrfHash) csrfHash = res.csrfHash;
+            if (!r.ok) {
+                throw new Error(res.message || 'Gagal memproses evaluasi Sensei AI.');
+            }
+            evalBody.textContent = res.evaluation || 'Evaluasi selesai.';
         })
-        .catch(() => {
-            evalBody.textContent = 'Gagal menghubungi Sensei AI. Pastikan koneksi/server aktif.';
+        .catch((err) => {
+            evalBody.textContent = err.message || 'Gagal menghubungi Sensei AI. Pastikan koneksi/server aktif.';
         });
     });
 

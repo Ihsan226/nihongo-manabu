@@ -20,6 +20,7 @@ $sectorLabels = [
 ];
 $pageContext = match ($active) {
     'partikel' => 'Partikel' . ($contextSegment !== '' ? ' ' . str_replace('-', ' ', $contextSegment) : ''),
+    'latihan-menulis' => 'Latihan Menulis & Sakubun',
     'jlpt' => 'JLPT' . ($level !== '' ? ' ' . $level : ''),
     'ssw' => 'SSW' . (isset($sectorLabels[$sector]) ? ' ' . $sectorLabels[$sector] : ''),
     'kaiwa' => 'Kaiwa' . ($contextSegment !== '' ? ' ' . str_replace('-', ' ', $contextSegment) : ''),
@@ -27,6 +28,7 @@ $pageContext = match ($active) {
 };
 $quickPrompts = match ($active) {
     'partikel' => ['Jelaskan perbedaan は dan が', 'Buat contoh kalimat dengan partikel ini', 'Kapan partikel を digunakan?'],
+    'latihan-menulis' => ['Kapan pakai は vs が dalam kalimat?', 'Beri contoh kalimat perkenalan diri sopan', 'Bedakan partikel に dan で untuk tempat'],
     'jlpt' => ['Tips lolos soal Dokkai JLPT', 'Jelaskan pola grammar yang sering keluar', 'Buat contoh soal level ' . ($level !== '' ? $level : 'JLPT')],
     'ssw' => ['Jelaskan kosakata penting di sektor ini', 'Buat contoh percakapan kerja yang sopan', 'Apa yang perlu dipelajari untuk ujian ini?'],
     'kaiwa' => ['Buatkan contoh kalimat sopan (Keigo)', 'Apa etika ojigi yang tepat?', 'Latih saya menjawab wawancara kerja'],
@@ -34,12 +36,12 @@ $quickPrompts = match ($active) {
 };
 ?>
 <aside class="ai-tutor-widget" data-ai-tutor-widget>
-    <section class="ai-tutor-widget-panel" data-ai-widget-panel hidden aria-label="Chat Sensei AI">
+    <section class="ai-tutor-widget-panel" data-ai-widget-panel data-ai-chat-root data-login-url="<?= site_url('login') ?>" hidden aria-label="Chat Sensei AI">
         <header class="ai-tutor-widget-header">
-            <div><strong>Sensei AI</strong><small><?= esc($pageContext) ?></small></div>
+            <div><strong>Sensei AI</strong><small><?= esc($pageContext) ?> · Vision</small></div>
             <button type="button" class="ai-tutor-close" data-ai-close aria-label="Tutup chat">×</button>
         </header>
-        <div class="ai-tutor-quick-prompts" aria-label="Pertanyaan cepat">
+        <div class="ai-tutor-quick-prompts" data-ai-quick-bar aria-label="Pertanyaan cepat">
             <?php foreach ($quickPrompts as $prompt): ?>
                 <button type="button" data-ai-quick-prompt="<?= esc($prompt, 'attr') ?>"><?= esc($prompt) ?></button>
             <?php endforeach; ?>
@@ -47,17 +49,31 @@ $quickPrompts = match ($active) {
         <div class="ai-chat-messages ai-chat-messages-widget" data-ai-messages aria-live="polite">
             <article class="ai-chat-message assistant">
                 <strong>Sensei AI</strong>
-                <div class="ai-message-content">Halo! Saya siap membantu belajar bahasa Jepang. Apa yang ingin kamu tanyakan?</div>
+                <div class="ai-message-content">Halo! Saya siap membantu belajar bahasa Jepang. Kirim pertanyaan atau foto soal bahasa Jepang ya.</div>
             </article>
         </div>
-        <form class="ai-chat-form ai-tutor-widget-form" action="<?= site_url('tutor/chat') ?>" method="post" data-ai-history-url="<?= site_url('tutor/history?limit=8') ?>">
+        <form class="ai-chat-form ai-tutor-widget-form" action="<?= site_url('tutor/chat') ?>" method="post" enctype="multipart/form-data" data-ai-history-url="<?= site_url('tutor/history?limit=8') ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="page_context" value="<?= esc($pageContext, 'attr') ?>">
+            <div class="ai-image-preview-bar" data-ai-preview hidden>
+                <img class="ai-preview-thumb" data-ai-preview-img alt="Pratinjau gambar">
+                <div class="ai-preview-meta">
+                    <strong data-ai-preview-name>gambar.jpg</strong>
+                    <small data-ai-preview-size>Siap dikirim</small>
+                </div>
+                <button type="button" class="ai-preview-remove" data-ai-preview-clear aria-label="Hapus gambar">×</button>
+            </div>
             <label class="sr-only" for="aiTutorWidgetInput">Tulis pertanyaan untuk Sensei AI</label>
-            <textarea id="aiTutorWidgetInput" name="message" rows="2" maxlength="2000" placeholder="Tulis pertanyaan..." required></textarea>
-            <button class="button primary" type="submit" aria-label="Kirim pertanyaan">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-            </button>
+            <div class="ai-compose-bar">
+                <input type="file" name="image" accept="image/*" class="sr-only" data-ai-file-input aria-label="Lampirkan gambar">
+                <button type="button" class="ai-attach-btn" data-ai-attach-btn title="Lampirkan / foto gambar" aria-label="Lampirkan gambar">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </button>
+                <textarea id="aiTutorWidgetInput" name="message" rows="1" maxlength="2000" placeholder="Tulis pertanyaan atau tempel gambar..."></textarea>
+                <button class="button primary ai-send-btn" type="submit" aria-label="Kirim pertanyaan">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                </button>
+            </div>
         </form>
         <a class="ai-tutor-full-link" href="<?= site_url('tutor?page_context=' . rawurlencode($pageContext)) ?>">Buka ruang chat penuh</a>
     </section>

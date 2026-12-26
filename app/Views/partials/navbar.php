@@ -2,7 +2,7 @@
 $active = $active ?? '';
 $glyph = $glyph ?? 'あ';
 $isHuruf = in_array($active, ['hiragana', 'katakana', 'kanji'], true);
-$isBelajar = in_array($active, ['hiragana', 'katakana', 'kanji', 'kosakata', 'dokkai', 'partikel', 'mistake-vault'], true);
+$isBelajar = in_array($active, ['hiragana', 'katakana', 'kanji', 'kosakata', 'latihan-menulis', 'dokkai', 'partikel', 'mistake-vault'], true);
 $isUjian = in_array($active, ['jlpt', 'ssw', 'kaiwa', 'analyzer'], true);
 $isKarier = in_array($active, ['rirekisho', 'persiapan', 'loker'], true);
 
@@ -61,6 +61,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                     <a class="<?= $active === 'katakana' ? 'active' : '' ?>" href="<?= site_url('katakana') ?>">Katakana</a>
                     <a class="<?= $active === 'kanji' ? 'active' : '' ?>" href="<?= site_url('kanji') ?>">Kanji</a>
                     <a class="<?= $active === 'kosakata' ? 'active' : '' ?>" href="<?= site_url('kosakata') ?>">Kosakata</a>
+                    <a class="<?= $active === 'latihan-menulis' ? 'active' : '' ?>" href="<?= site_url('latihan-menulis') ?>">Latihan Menulis</a>
                     <a class="<?= $active === 'dokkai' ? 'active' : '' ?>" href="<?= site_url('dokkai') ?>">Dokkai (Bacaan)</a>
                     <a class="<?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>">Partikel</a>
                     <a class="<?= $active === 'mistake-vault' ? 'active' : '' ?>" href="<?= site_url('mistake-vault') ?>">Mistake Vault</a>
@@ -225,6 +226,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
             <a class="sheet-tile <?= $active === 'hiragana' ? 'active' : '' ?>" href="<?= site_url('hiragana') ?>"><span>あ</span><small>Hiragana</small></a>
             <a class="sheet-tile <?= $active === 'katakana' ? 'active' : '' ?>" href="<?= site_url('katakana') ?>"><span>ア</span><small>Katakana</small></a>
             <a class="sheet-tile <?= $active === 'kanji' ? 'active' : '' ?>" href="<?= site_url('kanji') ?>"><span>日</span><small>Kanji</small></a>
+            <a class="sheet-tile <?= $active === 'latihan-menulis' ? 'active' : '' ?>" href="<?= site_url('latihan-menulis') ?>"><span>書</span><small>Menulis</small></a>
             <a class="sheet-tile <?= $active === 'dokkai' ? 'active' : '' ?>" href="<?= site_url('dokkai') ?>"><span>読</span><small>Dokkai</small></a>
             <a class="sheet-tile <?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>"><span>は</span><small>Partikel</small></a>
             <a class="sheet-tile <?= $active === 'mistake-vault' ? 'active' : '' ?>" href="<?= site_url('mistake-vault') ?>"><span>復</span><small>Mistake Vault</small></a>
@@ -263,7 +265,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
     </div>
 </div>
 
-<?php if ($userId > 0): ?>
+<?php if ($userId > 0 && $active !== 'tutor'): ?>
     <?= view('partials/ai_tutor_widget', ['active' => $active]) ?>
 <?php endif; ?>
 

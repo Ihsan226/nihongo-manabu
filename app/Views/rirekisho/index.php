@@ -318,6 +318,7 @@ $documents = $documents ?? [];
 </main>
 
 <script>
+let skCsrfHash = <?= json_encode(csrf_hash()) ?>;
 document.getElementById('btnGenKeirekisho')?.addEventListener('click', () => {
     const btn = document.getElementById('btnGenKeirekisho');
     const nama = document.getElementById('skNama').value.trim();
@@ -326,7 +327,10 @@ document.getElementById('btnGenKeirekisho')?.addEventListener('click', () => {
     btn.textContent = 'Membuat draf...';
     fetch(<?= json_encode(site_url('rirekisho/generate-keirekisho')) ?>, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': skCsrfHash,
+        },
         body: JSON.stringify({
             nama,
             pendidikan: document.getElementById('skPendidikan').value.trim() || 'Sekolah Menengah / Universitas',
@@ -335,8 +339,13 @@ document.getElementById('btnGenKeirekisho')?.addEventListener('click', () => {
             target: document.getElementById('skTarget').value.trim() || 'Perusahaan Jepang',
         }),
     })
-    .then((r) => r.json())
-    .then((res) => {
+    .then(async (r) => {
+        const res = await r.json().catch(() => ({}));
+        if (res && res.csrfHash) skCsrfHash = res.csrfHash;
+        if (!r.ok) {
+            alert(res.message || 'Gagal membuat draf.');
+            return;
+        }
         if (res && res.ok) {
             document.getElementById('skOutputWrap').hidden = false;
             document.getElementById('skOutShokumu').value = res.shokumu || '';
