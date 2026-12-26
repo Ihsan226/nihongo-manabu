@@ -38,6 +38,7 @@ $routes->get('jlpt/(:segment)/choukai', 'JlptController::choukai/$1');
 $routes->get('jlpt/(:segment)/simulasi', 'JlptController::simulasi/$1');
 $routes->get('jlpt/(:segment)/ujian', 'JlptController::ujian/$1');
 $routes->post('jlpt/(:segment)/submit', 'JlptController::submitUjian/$1');
+$routes->get('jlpt/(:segment)/submit', 'JlptController::submitUjianGet/$1');
 $routes->post('jlpt/(:segment)/disqualify', 'JlptController::disqualifyUjian/$1');
 
 // Modul Ujian & Persiapan SSW (Tokutei Ginou)

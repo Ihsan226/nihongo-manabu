@@ -9,6 +9,14 @@
 <?= view('partials/navbar', ['active' => 'jlpt', 'glyph' => '試']) ?>
 
 <main class="shell module-page">
+    <?php if (($_GET['submit_terputus'] ?? '') === '1'): ?>
+        <section class="jlpt-rules-banner" role="alert" style="margin-bottom:16px;border-color:#C84337;">
+            <div>
+                <strong>Pengiriman ujian terputus di tengah jalan.</strong>
+                <p style="margin:6px 0 0;">Server hosting mengubah pengiriman jawaban menjadi permintaan biasa sehingga jawaban tidak sampai dan tidak dinilai. Silakan mulai lagi ujiannya; bila terulang, coba refresh halaman ini dulu sebelum memulai agar pemeriksaan hosting selesai.</p>
+            </div>
+        </section>
+    <?php endif; ?>
     <section class="page-heading">
         <div>
             <p class="eyebrow">Japanese-Language Proficiency Test</p>
