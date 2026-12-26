@@ -11,7 +11,7 @@ $secScores = $result['section_scores'] ?? [];
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Evaluasi SSW <?= esc($sectorMeta['title']) ?> — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
     <style>
         @media print {
             #officialSswCertificate {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kamus Mini &amp; Pemecah Kalimat — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'analyzer', 'glyph' => '析']) ?>
@@ -61,6 +61,6 @@ window.analyzerConfig = <?= json_encode([
     'particleBaseUrl' => site_url('partikel'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= base_url('assets/js/analyzer.js') ?>"></script>
+<script src="<?= base_url('assets/js/analyzer.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/analyzer.js') ?: '20261226' ?>"></script>
 </body>
 </html>

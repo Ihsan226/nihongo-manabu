@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= esc($scenario['judul']) ?> — Kaiwa</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'kaiwa', 'glyph' => '話']) ?>
@@ -130,7 +130,7 @@ window.kaiwaConfig = <?= json_encode([
     'activityUrl' => site_url('api/user/activity'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '1' ?>"></script>
-<script src="<?= base_url('assets/js/kaiwa.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/kaiwa.js') ?: '2' ?>"></script>
+<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20261226' ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '1' ?>"></script>
+<script src="<?= base_url('assets/js/kaiwa.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/kaiwa.js') ?: '20261226' ?>?v=<?= @filemtime(FCPATH . 'assets/js/kaiwa.js') ?: '2' ?>"></script>
 </body>
 </html>

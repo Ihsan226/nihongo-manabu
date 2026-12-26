@@ -20,7 +20,7 @@ $cardsData = array_map(static fn(array $item): array => [
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Flashcard Kosakata — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'kosakata', 'glyph' => '語']) ?>
@@ -91,7 +91,7 @@ window.vocabSrsConfig = <?= json_encode([
     'activityUrl' => site_url('api/user/activity'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= base_url('assets/js/speech-checker.js') ?>"></script>
-<script src="<?= base_url('assets/js/modules.js') ?>"></script>
+<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20261226' ?>"></script>
+<script src="<?= base_url('assets/js/modules.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20261226' ?>"></script>
 </body>
 </html>

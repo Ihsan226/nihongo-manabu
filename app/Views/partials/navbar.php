@@ -100,7 +100,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                 <button type="button" class="account-trigger" id="accountTriggerBtn" aria-haspopup="true" aria-expanded="false">
                     <?php if ($userId > 0): ?>
                         <?php if ($userAvatar !== ''): ?>
-                            <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" class="avatar-circle-sm">
+                            <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" class="avatar-circle-sm" width="28" height="28" style="width:28px;height:28px;max-width:28px;max-height:28px;object-fit:cover;border-radius:999px;flex-shrink:0;">
                         <?php else: ?>
                             <span class="avatar-circle-sm avatar-initial"><?= esc($userInitial) ?></span>
                         <?php endif; ?>
@@ -116,7 +116,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                     <?php if ($userId > 0): ?>
                         <div class="account-menu-header">
                             <?php if ($userAvatar !== ''): ?>
-                                <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" class="avatar-circle-md">
+                                <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" class="avatar-circle-md" width="44" height="44" style="width:44px;height:44px;max-width:44px;max-height:44px;object-fit:cover;border-radius:999px;flex-shrink:0;">
                             <?php else: ?>
                                 <span class="avatar-circle-md avatar-initial"><?= esc($userInitial) ?></span>
                             <?php endif; ?>
@@ -174,7 +174,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
             <?php if ($userId > 0): ?>
                 <a class="mobile-profile-btn" href="<?= site_url('profil') ?>" aria-label="Edit Profil">
                     <?php if ($userAvatar !== ''): ?>
-                        <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
+                        <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" width="36" height="36" style="width:36px;height:36px;max-width:36px;max-height:36px;object-fit:cover;border-radius:10px;display:block;">
                     <?php else: ?>
                         <?= esc($userInitial) ?>
                     <?php endif; ?>
@@ -269,8 +269,8 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
     <?= view('partials/ai_tutor_widget', ['active' => $active]) ?>
 <?php endif; ?>
 
-<script src="<?= base_url('assets/js/tts-audio.js') ?>"></script>
-<script src="<?= base_url('assets/js/user-notes.js') ?>"></script>
+<script src="<?= base_url('assets/js/tts-audio.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20261226' ?>"></script>
+<script src="<?= base_url('assets/js/user-notes.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/user-notes.js') ?: '20261226' ?>"></script>
 <script>
 (function () {
     // 1. Mobile Bottom Sheet Drawer

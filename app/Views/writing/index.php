@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Latihan Menulis Kata &amp; Kalimat — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'latihan-menulis', 'glyph' => '書']) ?>
@@ -240,7 +240,7 @@ window.writingConfig = <?= json_encode([
     'activityUrl'     => site_url('api/user/activity'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= base_url('assets/js/drawing-pad.js') ?>"></script>
-<script src="<?= base_url('assets/js/writing.js') ?>"></script>
+<script src="<?= base_url('assets/js/drawing-pad.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/drawing-pad.js') ?: '20261226' ?>"></script>
+<script src="<?= base_url('assets/js/writing.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/writing.js') ?: '20261226' ?>"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ $genderJp = ($r['jenis_kelamin'] ?? 'Laki-laki') === 'Perempuan' ? '女' : '男'
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>履歴書 (Rirekisho JIS) — <?= esc($r['nama_kanji']) ?></title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
     <style>
         .jis-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:18px auto; width:min(920px, calc(100% - 32px)); }
         .jis-page {
