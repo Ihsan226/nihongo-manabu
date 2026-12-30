@@ -265,10 +265,13 @@
 
     const speakSingleSegment = (text, lang, rate) => {
         if (!text) return;
+        // Segmen Jepang selalu lewat NihongoAudio: ia punya fallback audio
+        // bila speechSynthesis perangkat diam (tidak ada voice ja-JP).
+        if (lang === 'ja-JP' && window.NihongoAudio) {
+            window.NihongoAudio.speak(text, { rate: rate || 0.9 });
+            return;
+        }
         if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
-            if (lang === 'ja-JP' && window.NihongoAudio) {
-                window.NihongoAudio.speak(text, { rate: rate || 0.9 });
-            }
             return;
         }
 
@@ -286,13 +289,6 @@
 
     const playTtsSegments = (segments, btn) => {
         if (!segments.length) return;
-        if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
-            const firstJp = segments.find((s) => s.lang === 'ja-JP');
-            if (firstJp && window.NihongoAudio) {
-                window.NihongoAudio.speak(firstJp.text, { rate: 0.9 });
-            }
-            return;
-        }
 
         const token = ++ttsPlaybackToken;
         activeTtsBtn = btn;
@@ -313,6 +309,22 @@
                 return;
             }
             const seg = segments[idx++];
+            if (seg.lang === 'ja-JP' && window.NihongoAudio) {
+                let advanced = false;
+                const advance = () => {
+                    if (advanced || token !== ttsPlaybackToken) return;
+                    advanced = true;
+                    speakNext();
+                };
+                window.NihongoAudio.speak(seg.text, { rate: 0.9, onEnd: advance, onError: advance });
+                // Jaga-jaga bila callback tidak pernah datang.
+                setTimeout(advance, Math.max(4000, seg.text.length * 350));
+                return;
+            }
+            if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
+                speakNext();
+                return;
+            }
             const utter = new SpeechSynthesisUtterance(seg.text);
             utter.lang = seg.lang;
             utter.rate = seg.lang === 'ja-JP' ? 0.9 : 1.0;
@@ -325,7 +337,7 @@
             };
             utter.onerror = () => {
                 if (token !== ttsPlaybackToken) return;
-                resetActiveTtsButton();
+                speakNext();
             };
 
             try {

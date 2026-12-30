@@ -86,7 +86,7 @@
         }, 3200);
     }
 
-    function playHtml5Fallback(text, rate, onError) {
+    function playHtml5Fallback(text, rate, onError, onEnd) {
         try {
             if (!fallbackAudio) {
                 fallbackAudio = new Audio();
@@ -97,6 +97,7 @@
             fallbackAudio.pause();
             fallbackAudio.playbackRate = Math.min(1.5, Math.max(0.6, Number(rate) || 1.0));
             const encoded = encodeURIComponent(String(text).slice(0, 200));
+            fallbackAudio.onended = function () { if (typeof onEnd === 'function') onEnd(); };
             fallbackAudio.src = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q=' + encoded;
             const playPromise = fallbackAudio.play();
             if (playPromise && typeof playPromise.catch === 'function') {
@@ -176,7 +177,7 @@
                 utter.onerror = () => {
                     if (settled) return;
                     settled = true;
-                    playHtml5Fallback(clean, rate, opts.onError);
+                    playHtml5Fallback(clean, rate, opts.onError, opts.onEnd);
                 };
 
                 window.speechSynthesis.speak(utter);
@@ -185,7 +186,7 @@
                 setTimeout(() => {
                     if (!settled && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
                         settled = true;
-                        playHtml5Fallback(clean, rate, opts.onError);
+                        playHtml5Fallback(clean, rate, opts.onError, opts.onEnd);
                     }
                 }, 450);
                 return;
@@ -193,7 +194,7 @@
         }
 
         // 3. Fallback HTML5 <audio>
-        playHtml5Fallback(clean, rate, opts.onError);
+        playHtml5Fallback(clean, rate, opts.onError, opts.onEnd);
     }
 
     window.NihongoAudio = {
