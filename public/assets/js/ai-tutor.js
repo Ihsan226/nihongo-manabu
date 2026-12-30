@@ -287,7 +287,31 @@
         } catch (_) {}
     };
 
+    // Proxy TTS membatasi teks per permintaan, jadi segmen panjang
+    // dipecah per kalimat/koma menjadi potongan <= 180 karakter.
+    const chunkSegmentsForTts = (segments) => {
+        const out = [];
+        segments.forEach((seg) => {
+            let rest = String(seg.text || '').trim();
+            while (rest.length > 180) {
+                let cut = -1;
+                const windowText = rest.slice(0, 180);
+                ['\u3002', '.', '\uFF01', '!', '\uFF1F', '?', '\u3001', ',', ';'].forEach((mark) => {
+                    const at = windowText.lastIndexOf(mark);
+                    if (at > cut) cut = at;
+                });
+                if (cut < 40) cut = windowText.lastIndexOf(' ');
+                if (cut < 40) cut = 179;
+                out.push({ text: rest.slice(0, cut + 1).trim(), lang: seg.lang });
+                rest = rest.slice(cut + 1).trim();
+            }
+            if (rest) out.push({ text: rest, lang: seg.lang });
+        });
+        return out;
+    };
+
     const playTtsSegments = (segments, btn) => {
+        segments = chunkSegmentsForTts(segments);
         if (!segments.length) return;
 
         const token = ++ttsPlaybackToken;
