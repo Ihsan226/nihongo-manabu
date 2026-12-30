@@ -2,7 +2,7 @@
 $active = $active ?? '';
 $glyph = $glyph ?? 'あ';
 $isHuruf = in_array($active, ['hiragana', 'katakana', 'kanji'], true);
-$isBelajar = in_array($active, ['hiragana', 'katakana', 'kanji', 'kosakata', 'latihan-menulis', 'dokkai', 'partikel', 'mistake-vault'], true);
+$isBelajar = in_array($active, ['hiragana', 'katakana', 'kanji', 'kosakata', 'latihan-menulis', 'latihan-membaca', 'latihan-berbicara', 'latihan-membaca-berbicara', 'dokkai', 'partikel', 'mistake-vault'], true);
 $isUjian = in_array($active, ['jlpt', 'ssw', 'kaiwa', 'analyzer'], true);
 $isKarier = in_array($active, ['rirekisho', 'persiapan', 'loker'], true);
 
@@ -62,6 +62,8 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                     <a class="<?= $active === 'kanji' ? 'active' : '' ?>" href="<?= site_url('kanji') ?>">Kanji</a>
                     <a class="<?= $active === 'kosakata' ? 'active' : '' ?>" href="<?= site_url('kosakata') ?>">Kosakata</a>
                     <a class="<?= $active === 'latihan-menulis' ? 'active' : '' ?>" href="<?= site_url('latihan-menulis') ?>">Latihan Menulis</a>
+                    <a class="<?= $active === 'latihan-membaca' ? 'active' : '' ?>" href="<?= site_url('latihan-membaca') ?>">Latihan Membaca</a>
+                    <a class="<?= $active === 'latihan-berbicara' ? 'active' : '' ?>" href="<?= site_url('latihan-berbicara') ?>">Latihan Berbicara</a>
                     <a class="<?= $active === 'dokkai' ? 'active' : '' ?>" href="<?= site_url('dokkai') ?>">Dokkai (Bacaan)</a>
                     <a class="<?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>">Partikel</a>
                     <a class="<?= $active === 'mistake-vault' ? 'active' : '' ?>" href="<?= site_url('mistake-vault') ?>">Mistake Vault</a>
@@ -106,7 +108,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                         <?php endif; ?>
                         <span class="account-trigger-name"><?= esc($userName) ?></span>
                     <?php else: ?>
-                        <span class="avatar-circle-sm avatar-initial">👤</span>
+                        <span class="avatar-circle-sm avatar-initial"><?= ui_icon('user', 15) ?></span>
                         <span class="account-trigger-name">Akun / Masuk</span>
                     <?php endif; ?>
                     <span class="account-caret">▾</span>
@@ -126,8 +128,8 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                             </div>
                         </div>
                         <div class="account-menu-links">
-                            <a href="<?= site_url('profil') ?>" class="account-menu-link">✏️ Edit Profil &amp; Statistik</a>
-                            <a href="<?= site_url('mistake-vault') ?>" class="account-menu-link">復 Mistake Vault</a>
+                            <a href="<?= site_url('profil') ?>" class="account-menu-link"><?= ui_icon('pencil', 15) ?><span>Edit Profil &amp; Statistik</span></a>
+                            <a href="<?= site_url('mistake-vault') ?>" class="account-menu-link"><?= ui_icon('shield-alert', 15) ?><span>Mistake Vault</span></a>
                         </div>
                     <?php else: ?>
                         <div class="account-menu-header" style="justify-content:space-between;">
@@ -144,7 +146,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
 
                     <div class="account-menu-prefs">
                         <div class="pref-row">
-                            <span>🌙 Dark Mode</span>
+                            <span><?= ui_icon('moon', 15) ?><span>Dark Mode</span></span>
                             <button type="button" class="theme-switch-btn" id="desktopThemeSwitch" role="switch" aria-checked="false" aria-label="Toggle Dark Mode">
                                 <span class="theme-switch-knob"></span>
                             </button>
@@ -170,7 +172,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
 
         <!-- KANAN MOBILE (<= 768px) -->
         <div class="mobile-top-status">
-            <span class="mobile-stat-chip" title="Daily Streak">🔥 <?= esc($streakDays) ?></span>
+            <span class="mobile-stat-chip" title="Daily Streak"><?= ui_icon('flame', 14) ?><span><?= esc($streakDays) ?></span></span>
             <?php if ($userId > 0): ?>
                 <a class="mobile-profile-btn" href="<?= site_url('profil') ?>" aria-label="Edit Profil">
                     <?php if ($userAvatar !== ''): ?>
@@ -180,7 +182,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                     <?php endif; ?>
                 </a>
             <?php else: ?>
-                <a class="mobile-profile-btn" href="<?= site_url('login') ?>" aria-label="Masuk">🔑</a>
+                <a class="mobile-profile-btn" href="<?= site_url('login') ?>" aria-label="Masuk"><?= ui_icon('key-round', 16) ?></a>
             <?php endif; ?>
             <button type="button" class="mobile-hamburger-btn" id="mobileHeaderMenuBtn" aria-label="Menu Navigasi" aria-expanded="false" aria-controls="mobileBottomSheet">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -192,23 +194,23 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
 <!-- MOBILE BOTTOM NAVIGATION BAR (<= 768px) -->
 <nav class="mobile-bottom-nav" aria-label="Navigasi bawah mobile">
     <a class="mobile-nav-item <?= $active === 'home' ? 'active' : '' ?>" href="<?= site_url('/') ?>">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
         <span>Beranda</span>
     </a>
     <a class="mobile-nav-item <?= $isHuruf ? 'active' : '' ?>" href="<?= site_url('hiragana') ?>">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 3v4m2 14c3-3 5-7 5-11H7c0 4 2 8 5 11z"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 3v4m2 14c3-3 5-7 5-11H7c0 4 2 8 5 11z"/></svg>
         <span>Huruf</span>
     </a>
     <a class="mobile-nav-item <?= $active === 'kosakata' ? 'active' : '' ?>" href="<?= site_url('kosakata') ?>">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         <span>Kosakata</span>
     </a>
     <a class="mobile-nav-item <?= $active === 'jlpt' ? 'active' : '' ?>" href="<?= site_url('jlpt') ?>">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span>Latihan</span>
     </a>
     <button type="button" class="mobile-nav-item" id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileBottomSheet">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
         <span>Menu Lain</span>
     </button>
 </nav>
@@ -219,7 +221,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
         <div class="bottom-sheet-handle"></div>
         <div class="bottom-sheet-head">
             <strong>Menu Nihongo Step</strong>
-            <button type="button" class="button secondary" id="mobileSheetClose" style="min-height:36px; padding:4px 12px;">✕</button>
+            <button type="button" class="button secondary" id="mobileSheetClose" style="min-height:36px; padding:4px 12px;" aria-label="Tutup"><?= ui_icon('x', 16) ?></button>
         </div>
 
         <div class="bottom-sheet-grid">
@@ -227,28 +229,30 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
             <a class="sheet-tile <?= $active === 'katakana' ? 'active' : '' ?>" href="<?= site_url('katakana') ?>"><span>ア</span><small>Katakana</small></a>
             <a class="sheet-tile <?= $active === 'kanji' ? 'active' : '' ?>" href="<?= site_url('kanji') ?>"><span>日</span><small>Kanji</small></a>
             <a class="sheet-tile <?= $active === 'latihan-menulis' ? 'active' : '' ?>" href="<?= site_url('latihan-menulis') ?>"><span>書</span><small>Menulis</small></a>
+            <a class="sheet-tile <?= $active === 'latihan-membaca' ? 'active' : '' ?>" href="<?= site_url('latihan-membaca') ?>"><span><?= ui_icon('book-open', 22) ?></span><small>Membaca</small></a>
+            <a class="sheet-tile <?= $active === 'latihan-berbicara' ? 'active' : '' ?>" href="<?= site_url('latihan-berbicara') ?>"><span><?= ui_icon('mic', 22) ?></span><small>Berbicara</small></a>
             <a class="sheet-tile <?= $active === 'dokkai' ? 'active' : '' ?>" href="<?= site_url('dokkai') ?>"><span>読</span><small>Dokkai</small></a>
             <a class="sheet-tile <?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>"><span>は</span><small>Partikel</small></a>
             <a class="sheet-tile <?= $active === 'mistake-vault' ? 'active' : '' ?>" href="<?= site_url('mistake-vault') ?>"><span>復</span><small>Mistake Vault</small></a>
             <a class="sheet-tile <?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>"><span>技</span><small>SSW / JFT</small></a>
             <a class="sheet-tile <?= $active === 'kaiwa' ? 'active' : '' ?>" href="<?= site_url('kaiwa') ?>"><span>話</span><small>Kaiwa</small></a>
-            <a class="sheet-tile <?= $active === 'tutor' ? 'active' : '' ?>" href="<?= site_url('tutor') ?>"><span>🤖</span><small>Sensei AI</small></a>
+            <a class="sheet-tile <?= $active === 'tutor' ? 'active' : '' ?>" href="<?= site_url('tutor') ?>"><span><?= ui_icon('bot', 22) ?></span><small>Sensei AI</small></a>
             <a class="sheet-tile <?= $active === 'analyzer' ? 'active' : '' ?>" href="<?= site_url('analyzer') ?>"><span>析</span><small>Analyzer</small></a>
             <a class="sheet-tile <?= $active === 'rirekisho' ? 'active' : '' ?>" href="<?= site_url('rirekisho') ?>"><span>履</span><small>Rirekisho</small></a>
             <a class="sheet-tile <?= $active === 'persiapan' ? 'active' : '' ?>" href="<?= site_url('persiapan-jepang') ?>"><span>旅</span><small>Persiapan</small></a>
-            <a class="sheet-tile <?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>"><span>💼</span><small>Loker</small></a>
+            <a class="sheet-tile <?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>"><span><?= ui_icon('briefcase', 22) ?></span><small>Loker</small></a>
             <?php if ($userId > 0): ?>
-                <a class="sheet-tile <?= $active === 'profil' ? 'active' : '' ?>" href="<?= site_url('profil') ?>"><span>✏️</span><small>Edit Profil</small></a>
-                <a class="sheet-tile" href="<?= site_url('logout') ?>"><span>🚪</span><small>Keluar</small></a>
+                <a class="sheet-tile <?= $active === 'profil' ? 'active' : '' ?>" href="<?= site_url('profil') ?>"><span><?= ui_icon('pencil', 22) ?></span><small>Edit Profil</small></a>
+                <a class="sheet-tile" href="<?= site_url('logout') ?>"><span><?= ui_icon('log-out', 22) ?></span><small>Keluar</small></a>
             <?php else: ?>
-                <a class="sheet-tile <?= $active === 'login' ? 'active' : '' ?>" href="<?= site_url('login') ?>"><span>🔑</span><small>Masuk</small></a>
-                <a class="sheet-tile <?= $active === 'register' ? 'active' : '' ?>" href="<?= site_url('register') ?>"><span>📝</span><small>Daftar</small></a>
+                <a class="sheet-tile <?= $active === 'login' ? 'active' : '' ?>" href="<?= site_url('login') ?>"><span><?= ui_icon('key-round', 22) ?></span><small>Masuk</small></a>
+                <a class="sheet-tile <?= $active === 'register' ? 'active' : '' ?>" href="<?= site_url('register') ?>"><span><?= ui_icon('user-plus', 22) ?></span><small>Daftar</small></a>
             <?php endif; ?>
         </div>
 
         <div class="account-menu-prefs" style="margin-top:14px; border-top:1px solid var(--line); padding-top:12px;">
             <div class="pref-row">
-                <span>🌙 Dark Mode</span>
+                <span><?= ui_icon('moon', 15) ?><span>Dark Mode</span></span>
                 <button type="button" class="theme-switch-btn" id="mobileThemeSwitch" role="switch" aria-checked="false" aria-label="Toggle Dark Mode">
                     <span class="theme-switch-knob"></span>
                 </button>
@@ -269,8 +273,9 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
     <?= view('partials/ai_tutor_widget', ['active' => $active]) ?>
 <?php endif; ?>
 
-<script src="<?= base_url('assets/js/tts-audio.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20261226' ?>"></script>
-<script src="<?= base_url('assets/js/user-notes.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/user-notes.js') ?: '20261226' ?>"></script>
+<script src="<?= base_url('assets/js/ui-icons.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/ui-icons.js') ?: '20261230' ?>"></script>
+<script src="<?= base_url('assets/js/tts-audio.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20261230' ?>"></script>
+<script src="<?= base_url('assets/js/user-notes.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/user-notes.js') ?: '20261230' ?>"></script>
 <script>
 (function () {
     // 1. Mobile Bottom Sheet Drawer

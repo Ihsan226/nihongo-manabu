@@ -21,7 +21,7 @@ PROMPT;
     public function generateReply(string $message, string $pageContext, array $history = [], ?array $imageAttachment = null): string
     {
         $contents = [];
-        $recentHistory = \array_slice($history, -10);
+        $recentHistory = \array_slice($history, -8);
         $lastImageHistoryIndex = -1;
         foreach ($recentHistory as $idx => $entry) {
             if (!empty($entry['image_path'])) {
@@ -250,7 +250,7 @@ PROMPT;
                     ],
                     CURLOPT_RETURNTRANSFER => true,
                     CURLOPT_CONNECTTIMEOUT => 5,
-                    CURLOPT_TIMEOUT        => 15,
+                    CURLOPT_TIMEOUT        => 18,
                     CURLOPT_SSL_VERIFYPEER => $verifySsl,
                     CURLOPT_SSL_VERIFYHOST => $verifySsl ? 2 : 0,
                 ];
@@ -317,6 +317,12 @@ PROMPT;
                 if (isset($part['text']) && \is_string($part['text'])) {
                     $reply .= $part['text'];
                 }
+            }
+            if (trim($reply) !== '') {
+                log_message('info', 'Sensei AI Gemini request succeeded on model {model} in {ms}ms.', [
+                    'model' => $modelLabel,
+                    'ms'    => $durationMs,
+                ]);
             }
 
             $reply = trim($reply);

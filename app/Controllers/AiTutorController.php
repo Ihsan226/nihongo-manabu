@@ -123,6 +123,11 @@ class AiTutorController extends BaseController
             ]);
         }
 
+        // Lepas session lock PHP sebelum memanggil cURL ke Gemini API agar request lain tidak ikut antre/timeout.
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
         $service = new AiTutorService();
         try {
             $reply = $service->generateReply($message, $context, $history, $imageAttachment);

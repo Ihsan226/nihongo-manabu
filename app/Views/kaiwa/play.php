@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= esc($scenario['judul']) ?> — Kaiwa</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'kaiwa', 'glyph' => '話']) ?>
@@ -29,10 +29,10 @@
                     <small style="display:block; color:var(--muted); margin-bottom:10px;"><?= esc($video['channel']) ?> · <?= esc($video['duration']) ?></small>
                     <p style="margin:0 0 14px; font-size:.92rem; line-height:1.55; color:var(--muted);"><?= esc($video['summary']) ?></p>
                     <div class="kaiwa-ref-actions">
-                        <button type="button" class="button primary" id="openReferenceVideo">▶ Tonton Video Referensi</button>
+                        <button type="button" class="button primary" id="openReferenceVideo"><?= ui_icon('play', 15) ?><span>Tonton Video Referensi</span></button>
                         <?php if ((int) (session()->get('user_id') ?? 0) > 0): ?>
                             <?php if ($video['watched']): ?>
-                                <span class="romaji-pill">✓ Sudah Ditonton</span>
+                                <span class="romaji-pill"><?= ui_icon('check', 13) ?><span>Sudah Ditonton</span></span>
                             <?php else: ?>
                                 <form method="post" action="<?= site_url('video-history/mark') ?>" style="margin:0;">
                                     <?= csrf_field() ?>
@@ -95,7 +95,7 @@
                             <div class="eval-score" id="kaiwaFinalScore">0%</div>
                             <p style="margin:6px 0 0; color:var(--muted);">Skor Kesopanan &amp; Ketepatan Konteks</p>
                         </div>
-                        <button type="button" class="button primary" id="kaiwaRetryBtn">↻ Ulangi Skenario</button>
+                        <button type="button" class="button primary" id="kaiwaRetryBtn"><?= ui_icon('rotate-ccw', 15) ?><span>Ulangi Skenario</span></button>
                     </div>
                     <h3>Rangkuman Pilihan &amp; Rekomendasi</h3>
                     <div class="function-list" id="kaiwaSummaryList"></div>
@@ -130,7 +130,7 @@ window.kaiwaConfig = <?= json_encode([
     'activityUrl' => site_url('api/user/activity'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20261226' ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '1' ?>"></script>
-<script src="<?= base_url('assets/js/kaiwa.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/kaiwa.js') ?: '20261226' ?>?v=<?= @filemtime(FCPATH . 'assets/js/kaiwa.js') ?: '2' ?>"></script>
+<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20261230' ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '1' ?>"></script>
+<script src="<?= base_url('assets/js/kaiwa.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/kaiwa.js') ?: '20261230' ?>?v=<?= @filemtime(FCPATH . 'assets/js/kaiwa.js') ?: '2' ?>"></script>
 </body>
 </html>

@@ -114,12 +114,3 @@ vendor/
 
 # Visual Studio Code
 .vscode/
-
-# Local uploads and Android build artifacts
-/public/uploads/ai_chat/*
-!/public/uploads/ai_chat/.htaccess
-*.apk
-/android-app/.gradle/
-/android-app/app/build/
-/android-app/build/
-/android-app/local.properties

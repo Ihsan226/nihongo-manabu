@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mini-Reading Dokkai &amp; Kamus Tap — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'dokkai', 'glyph' => '読']) ?>
@@ -40,14 +40,20 @@
         <div class="dokkai-grid" style="display:grid; gap:18px;">
             <?php foreach ($readings as $idx => $r): ?>
                 <article class="dokkai-card">
-                    <div class="vocab-head" style="justify-content:space-between; margin-bottom:10px;">
-                        <div>
+                    <div class="vocab-head" style="justify-content:space-between; margin-bottom:10px; gap:10px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                             <span class="romaji-pill">JLPT <?= esc($r['level_jlpt']) ?></span>
                             <span class="badge-category"><?= esc($r['category']) ?></span>
                         </div>
-                        <button type="button" class="button secondary dokkai-read-btn" data-text="<?= esc(implode('', array_map(static fn ($p) => implode('', array_column($p, 'jp')), $r['paragraphs']))) ?>" style="min-height:36px; padding:6px 12px; font-size:.82rem;">
-                            🔊 Dengarkan Bacaan
-                        </button>
+                        <?php $fullPassageText = implode('', array_map(static fn ($p) => implode('', array_column($p, 'jp')), $r['paragraphs'])); ?>
+                        <div class="dokkai-read-actions">
+                            <button type="button" class="button secondary dokkai-read-btn" data-rate="0.92" data-text="<?= esc($fullPassageText) ?>" style="min-height:36px; padding:6px 12px; font-size:.82rem;">
+                                <?= ui_icon('volume-2', 15) ?><span>Dengarkan Bacaan</span>
+                            </button>
+                            <button type="button" class="button secondary dokkai-read-btn" data-rate="0.75" data-text="<?= esc($fullPassageText) ?>" style="min-height:36px; padding:6px 12px; font-size:.82rem;">
+                                <?= ui_icon('gauge', 15) ?><span>Audio Pelan (0.75x)</span>
+                            </button>
+                        </div>
                     </div>
                     <h2 style="margin:4px 0 2px; font-size:1.3rem;"><?= esc($r['title_jp']) ?></h2>
                     <p style="margin:0 0 14px; color:var(--muted); font-size:.9rem;"><?= esc($r['title_id']) ?></p>
@@ -93,23 +99,26 @@
     <?php endif; ?>
 </main>
 
-<!-- POP-UP / BOTTOM SHEET KAMUS TAP-TO-TRANSLATE -->
-<div class="bottom-sheet-backdrop" id="dokkaiDictBackdrop" hidden style="display:grid; align-items:end; z-index:110;">
-    <div class="bottom-sheet" role="dialog" aria-label="Detail Kosakata Dokkai" style="max-width:560px; margin:0 auto;">
-        <div class="bottom-sheet-handle"></div>
-        <div class="bottom-sheet-head">
-            <strong id="dictWordJp" style="font-size:1.5rem;">—</strong>
-            <button type="button" class="button secondary" id="dictCloseBtn" style="min-height:36px; padding:4px 12px;">✕</button>
+<!-- POP-UP / MODAL KAMUS TAP-TO-TRANSLATE -->
+<div class="dokkai-dict-backdrop" id="dokkaiDictBackdrop" hidden>
+    <div class="dokkai-dict-sheet" role="dialog" aria-modal="true" aria-labelledby="dictWordJp">
+        <div class="bottom-sheet-handle dokkai-dict-handle"></div>
+        <div class="bottom-sheet-head" style="margin-bottom:10px;">
+            <div class="dokkai-dict-word-wrap">
+                <strong id="dictWordJp" style="font-size:1.55rem; line-height:1.25;">—</strong>
+                <span class="badge-category" id="dictWordKana" style="margin-left:8px;">—</span>
+            </div>
+            <button type="button" class="button secondary" id="dictCloseBtn" style="min-height:36px; padding:4px 12px;" aria-label="Tutup"><?= ui_icon('x', 16) ?></button>
         </div>
-        <div style="display:grid; gap:6px; margin-bottom:14px;">
-            <div><span class="badge-category" id="dictWordKana">—</span> <span class="romaji-pill" id="dictWordRomaji">—</span></div>
-            <p id="dictWordArti" style="margin:6px 0 0; font-size:1.05rem; font-weight:700;">—</p>
+        <div style="display:grid; gap:6px; margin-bottom:16px;">
+            <div><span class="romaji-pill" id="dictWordRomaji">—</span></div>
+            <p id="dictWordArti" style="margin:4px 0 0; font-size:1.06rem; font-weight:700;">—</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="button secondary" id="dictSpeakBtn">🔊 Putar Audio</button>
-            <button type="button" class="button primary" id="dictSaveSrsBtn">＋ Simpan ke SRS</button>
+            <button type="button" class="button secondary" id="dictSpeakBtn"><?= ui_icon('volume-2', 15) ?><span>Putar Audio (ja-JP)</span></button>
+            <button type="button" class="button primary" id="dictSaveSrsBtn"><?= ui_icon('plus', 15) ?><span>Simpan ke SRS</span></button>
         </div>
-        <small id="dictSrsMsg" style="display:block; margin-top:8px; color:var(--muted); font-weight:700;"></small>
+        <small id="dictSrsMsg" style="display:flex; align-items:center; gap:6px; margin-top:10px; color:var(--muted); font-weight:700;"></small>
     </div>
 </div>
 
@@ -125,7 +134,8 @@
     document.querySelectorAll('.dokkai-read-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
             const txt = btn.dataset.text || '';
-            if (window.NihongoAudio) window.NihongoAudio.speak(txt, { rate: 0.92 });
+            const rate = parseFloat(btn.dataset.rate || '0.92') || 0.92;
+            if (window.NihongoAudio) window.NihongoAudio.speak(txt, { rate });
         });
     });
 
@@ -139,17 +149,41 @@
     const saveBtn = document.getElementById('dictSaveSrsBtn');
     const closeBtn = document.getElementById('dictCloseBtn');
     let activeWord = null;
+    let activeBtn = null;
+    let csrfHash = <?= json_encode(csrf_hash()) ?>;
+
+    function closeDictPopup() {
+        if (backdrop) backdrop.hidden = true;
+        if (activeBtn) {
+            activeBtn.classList.remove('is-active');
+            activeBtn = null;
+        }
+    }
 
     document.querySelectorAll('.dokkai-tap-word').forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (activeBtn) activeBtn.classList.remove('is-active');
+            activeBtn = btn;
+            activeBtn.classList.add('is-active');
+
+            const word = btn.dataset.word || btn.dataset.jp || '';
+            const reading = btn.dataset.reading || btn.dataset.kana || '';
+            const romaji = btn.dataset.romaji || '';
+            const meaning = btn.dataset.meaning || btn.dataset.arti || '';
+
             activeWord = {
-                jp: btn.dataset.jp || '',
-                kana: btn.dataset.kana || '',
-                romaji: btn.dataset.romaji || '',
-                arti: btn.dataset.arti || '',
+                jp: word,
+                kana: reading || word,
+                romaji: romaji,
+                arti: meaning,
             };
-            jpEl.textContent = activeWord.jp;
-            kanaEl.textContent = activeWord.kana || activeWord.jp;
+
+            if (reading && reading !== word) {
+                jpEl.innerHTML = `<ruby>${escapeHtml(word)}<rt>${escapeHtml(reading)}</rt></ruby>`;
+            } else {
+                jpEl.textContent = word;
+            }
+            kanaEl.textContent = activeWord.kana;
             romajiEl.textContent = activeWord.romaji || '—';
             artiEl.textContent = activeWord.arti;
             msgEl.textContent = '';
@@ -158,8 +192,19 @@
         });
     });
 
-    closeBtn?.addEventListener('click', () => { backdrop.hidden = true; });
-    backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.hidden = true; });
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    closeBtn?.addEventListener('click', closeDictPopup);
+    backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) closeDictPopup(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && backdrop && !backdrop.hidden) closeDictPopup();
+    });
 
     speakBtn?.addEventListener('click', () => {
         if (!activeWord) return;
@@ -171,7 +216,11 @@
         saveBtn.disabled = true;
         fetch(<?= json_encode(site_url('api/srs/review')) ?>, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfHash,
+            },
             body: JSON.stringify({
                 item_type: 'kosakata',
                 item_id: 'dokkai_' + activeWord.jp,
@@ -181,9 +230,16 @@
         })
         .then((r) => r.json())
         .then((res) => {
-            msgEl.textContent = res && res.ok
-                ? '✅ Tersimpan ke antrean SRS Anda (ulasan 1 hari lagi)!'
-                : 'Tersimpan sebagai latihan lokal.';
+            if (res && res.csrfHash) csrfHash = res.csrfHash;
+            if (res && res.ok) {
+                if (window.NihongoIcons) {
+                    window.NihongoIcons.setLabel(msgEl, 'check', 'Tersimpan ke antrean SRS Anda (ulasan 1 hari lagi)!', 15);
+                } else {
+                    msgEl.textContent = 'Tersimpan ke antrean SRS Anda (ulasan 1 hari lagi)!';
+                }
+            } else {
+                msgEl.textContent = 'Tersimpan sebagai latihan lokal.';
+            }
         })
         .catch(() => {
             msgEl.textContent = 'Gagal terhubung ke server, coba lagi nanti.';

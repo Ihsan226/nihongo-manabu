@@ -63,12 +63,13 @@
     }
 
     function appendBubble(who, name, jp, romaji, arti) {
+        const iconSpeaker = window.NihongoIcons ? window.NihongoIcons.svg('volume-2', 14) : '';
         const div = document.createElement('div');
         div.className = `kaiwa-bubble ${who}`;
         div.innerHTML = `
             <div class="kaiwa-bubble-head">
                 <strong>${escHtml(name)}</strong>
-                <button type="button" class="audio-btn small" title="Putar suara">🔊</button>
+                <button type="button" class="audio-btn small" title="Putar suara" aria-label="Putar suara">${iconSpeaker}</button>
             </div>
             <p class="kaiwa-jp">${escHtml(jp)}</p>
             <div class="kaiwa-sub">
@@ -108,6 +109,7 @@
         const shuffled = [...turnOptions].sort(() => Math.random() - 0.5);
 
         shuffled.forEach((opt) => {
+            const iconMic = window.NihongoIcons ? window.NihongoIcons.svg('mic', 14) : '';
             const card = document.createElement('div');
             card.className = 'kaiwa-option-card';
             card.setAttribute('role', 'button');
@@ -115,7 +117,7 @@
             card.innerHTML = `
                 <div class="vocab-head" style="justify-content:space-between; margin-bottom:4px;">
                     <span class="badge-category">${escHtml(opt.tone)}</span>
-                    <button type="button" class="button secondary kaiwa-mic-btn" style="min-height:30px; padding:4px 10px; font-size:.78rem;">🎤 Latih Ucap</button>
+                    <button type="button" class="button secondary kaiwa-mic-btn" style="min-height:30px; padding:4px 10px; font-size:.78rem;">${iconMic}<span>Latih Ucap</span></button>
                 </div>
                 <strong class="kaiwa-jp">${escHtml(opt.jp)}</strong>
                 <div class="kaiwa-sub">

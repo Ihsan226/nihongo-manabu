@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sensei AI — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
 </head>
 <body class="tutor-full-body">
 <?= view('partials/navbar', ['active' => 'tutor', 'glyph' => '先']) ?>
@@ -18,7 +18,7 @@
                 <span class="ai-tutor-status">Vision + Teks</span>
                 <form method="post" action="<?= site_url('tutor/history/delete') ?>" onsubmit="return confirm('Hapus seluruh riwayat chat Sensei AI?');" style="margin:0;">
                     <?= csrf_field() ?>
-                    <button class="button secondary ai-tutor-clear-btn" type="submit">🗑 Hapus Riwayat</button>
+                    <button class="button secondary ai-tutor-clear-btn" type="submit"><?= ui_icon('trash', 15) ?><span>Hapus Riwayat</span></button>
                 </form>
             </div>
         </header>
@@ -82,6 +82,6 @@
         </form>
     </section>
 </main>
-<script src="<?= base_url('assets/js/ai-tutor.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/ai-tutor.js') ?: '20261226' ?>" defer></script>
+<script src="<?= base_url('assets/js/ai-tutor.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/ai-tutor.js') ?: '20261230' ?>" defer></script>
 </body>
 </html>

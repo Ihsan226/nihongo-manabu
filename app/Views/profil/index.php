@@ -8,7 +8,7 @@ $xpInLevel = $xp % 100;
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Profil &amp; Statistik — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'profil', 'glyph' => 'あ']) ?>

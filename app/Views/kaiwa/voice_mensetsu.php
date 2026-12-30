@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Voice Mensetsu (Sensei AI) — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'kaiwa', 'glyph' => '話']) ?>
@@ -23,7 +23,7 @@
     <section class="jlpt-item-card" id="voiceMensetsuCard">
         <div class="vocab-head" style="justify-content:space-between; margin-bottom:12px;">
             <span class="romaji-pill" id="vmStepBadge">Pertanyaan 1 / <?= count($questions) ?></span>
-            <button type="button" class="button secondary" id="vmPlayQBtn" style="min-height:38px; padding:6px 12px;">🔊 Putar Pertanyaan</button>
+            <button type="button" class="button secondary" id="vmPlayQBtn" style="min-height:38px; padding:6px 12px;"><?= ui_icon('volume-2', 15) ?><span>Putar Pertanyaan</span></button>
         </div>
 
         <div style="padding:16px; border-radius:14px; background:#fbfcfa; border:1px solid var(--line); margin-bottom:14px;">
@@ -33,7 +33,7 @@
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-            <button type="button" class="button primary" id="vmRecordBtn">🎤 Rekam Jawaban (ja-JP)</button>
+            <button type="button" class="button primary" id="vmRecordBtn"><?= ui_icon('mic', 16) ?><span>Rekam Jawaban (ja-JP)</span></button>
             <span id="vmRecStatus" style="align-self:center; font-size:.86rem; color:var(--muted); font-weight:700;"></span>
         </div>
 
@@ -104,11 +104,11 @@
         rec.lang = 'ja-JP';
         rec.interimResults = false;
         recBtn.disabled = true;
-        recStatus.textContent = '🎙️ Mendengarkan jawaban Anda...';
+        recStatus.textContent = 'Mendengarkan jawaban Anda...';
         rec.onresult = (ev) => {
             const text = ev.results?.[0]?.[0]?.transcript || '';
             ansInput.value = (ansInput.value ? ansInput.value + ' ' : '') + text;
-            recStatus.textContent = '✅ Terekam!';
+            recStatus.textContent = 'Terekam.';
         };
         rec.onerror = () => {
             recStatus.textContent = 'Tidak ada suara terdeteksi, coba lagi atau ketik manual.';

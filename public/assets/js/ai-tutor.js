@@ -22,6 +22,17 @@
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*(.+?)\*/g, '<em>$1</em>');
 
+    const iconHtml = (name, size) => (window.NihongoIcons ? window.NihongoIcons.svg(name, size || 15) : '');
+
+    const setBtnLabel = (btn, iconName, text, size) => {
+        if (!btn) return;
+        if (window.NihongoIcons) {
+            window.NihongoIcons.setLabel(btn, iconName, text, size || 15);
+        } else {
+            btn.textContent = text;
+        }
+    };
+
     const JP_RUN_REGEX = /([\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF\u3005\u30FC]+(?:[、。！？・「」『』\u3000\s]*[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF\u3005\u30FC]+)*)/g;
 
     const decorateJapaneseInlineSpeakers = (container) => {
@@ -55,7 +66,7 @@
                 const speakBtn = document.createElement('button');
                 speakBtn.type = 'button';
                 speakBtn.className = 'ai-jp-speak-btn';
-                speakBtn.textContent = '🔊';
+                speakBtn.innerHTML = iconHtml('volume-2', 13);
                 speakBtn.title = `Dengarkan "${jpChunk}" (ja-JP)`;
                 speakBtn.setAttribute('aria-label', `Dengarkan pelafalan ${jpChunk}`);
                 speakBtn.addEventListener('click', (e) => {
@@ -233,7 +244,7 @@
 
     const resetActiveTtsButton = () => {
         if (activeTtsBtn) {
-            activeTtsBtn.textContent = '🔊 Dengarkan';
+            setBtnLabel(activeTtsBtn, 'volume-2', 'Dengarkan', 14);
             activeTtsBtn.classList.remove('is-speaking');
             activeTtsBtn.setAttribute('aria-pressed', 'false');
             activeTtsBtn = null;
@@ -285,7 +296,7 @@
 
         const token = ++ttsPlaybackToken;
         activeTtsBtn = btn;
-        btn.textContent = '⏹ Berhenti';
+        setBtnLabel(btn, 'square', 'Berhenti', 14);
         btn.classList.add('is-speaking');
         btn.setAttribute('aria-pressed', 'true');
 
@@ -345,20 +356,20 @@
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
         copyBtn.className = 'ai-msg-action-btn';
-        copyBtn.textContent = '📋 Salin';
+        setBtnLabel(copyBtn, 'copy', 'Salin', 14);
         copyBtn.addEventListener('click', () => {
             const raw = contentEl.dataset.rawText || contentEl.textContent || '';
             if (!raw || !navigator.clipboard) return;
             navigator.clipboard.writeText(raw).then(() => {
-                copyBtn.textContent = '✓ Tersalin';
-                setTimeout(() => { copyBtn.textContent = '📋 Salin'; }, 1500);
+                setBtnLabel(copyBtn, 'check', 'Tersalin', 14);
+                setTimeout(() => { setBtnLabel(copyBtn, 'copy', 'Salin', 14); }, 1500);
             }).catch(() => {});
         });
 
         const ttsBtn = document.createElement('button');
         ttsBtn.type = 'button';
         ttsBtn.className = 'ai-msg-action-btn';
-        ttsBtn.textContent = '🔊 Dengarkan';
+        setBtnLabel(ttsBtn, 'volume-2', 'Dengarkan', 14);
         ttsBtn.setAttribute('aria-pressed', 'false');
         ttsBtn.addEventListener('click', () => {
             const wasThisButton = activeTtsBtn === ttsBtn;
@@ -423,7 +434,7 @@
 
         const indicator = document.createElement('div');
         indicator.className = 'ai-typing-indicator';
-        indicator.innerHTML = '<span>Sensei AI sedang menganalisis</span><i class="ai-dot"></i><i class="ai-dot"></i><i class="ai-dot"></i>';
+        indicator.innerHTML = '<span>Sensei sedang menyiapkan jawaban</span><i class="ai-dot"></i><i class="ai-dot"></i><i class="ai-dot"></i>';
 
         article.append(label, indicator);
         container.append(article);
@@ -442,18 +453,19 @@
             reject(new Error('Format gambar harus JPG, PNG, atau WEBP.'));
             return;
         }
-        if (file.size <= 900 * 1024) {
-            resolve(file);
-            return;
-        }
 
         const img = new Image();
         const objectUrl = URL.createObjectURL(file);
         img.onload = () => {
             URL.revokeObjectURL(objectUrl);
-            const maxDim = 1600;
+            const maxDim = 1280;
             let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
+            const needsResize = width > maxDim || height > maxDim;
+            if (!needsResize && file.size <= 300 * 1024) {
+                resolve(file);
+                return;
+            }
+            if (needsResize) {
                 const ratio = Math.min(maxDim / width, maxDim / height);
                 width = Math.max(1, Math.round(width * ratio));
                 height = Math.max(1, Math.round(height * ratio));
@@ -467,7 +479,9 @@
                 return;
             }
             ctx.drawImage(img, 0, 0, width, height);
-            const outMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            const outMime = file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+            const ext = outMime === 'image/webp' ? 'webp' : 'jpg';
+            const baseName = (file.name || 'upload').replace(/\.[^.]+$/, '');
             canvas.toBlob((blob) => {
                 if (!blob || blob.size > MAX_IMAGE_BYTES) {
                     if (file.size <= MAX_IMAGE_BYTES) {
@@ -477,9 +491,9 @@
                     }
                     return;
                 }
-                const compressed = new File([blob], file.name || 'upload.jpg', { type: outMime });
+                const compressed = new File([blob], `${baseName}.${ext}`, { type: outMime });
                 resolve(compressed.size < file.size || file.size > MAX_IMAGE_BYTES ? compressed : file);
-            }, outMime, 0.84);
+            }, outMime, 0.8);
         };
         img.onerror = () => {
             URL.revokeObjectURL(objectUrl);
@@ -638,41 +652,47 @@
             }
         });
 
-        form.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const message = input.value.trim();
-            if (!message && !pendingImageFile) return;
+        let isSubmitting = false;
 
+        const sendTutorAttempt = async (messageText, imageFile, skipUserBubble) => {
+            if (isSubmitting) return;
+            if (!messageText && !imageFile) return;
+
+            isSubmitting = true;
             const formData = new FormData(form);
-            formData.set('message', message);
-            if (pendingImageFile) {
-                formData.set('image', pendingImageFile, pendingImageFile.name || 'image.jpg');
+            formData.set('message', messageText);
+            if (imageFile) {
+                formData.set('image', imageFile, imageFile.name || 'image.jpg');
             } else {
                 formData.delete('image');
             }
 
-            const localThumbUrl = previewObjectUrl;
-            appendMessage(messages, 'user', message || '[Mengirim gambar]', localThumbUrl);
-
-            input.value = '';
-            autoResizeTextarea(input);
-            pendingImageFile = null;
-            previewObjectUrl = null;
-            if (fileInput) fileInput.value = '';
-            if (previewBar) previewBar.hidden = true;
-            setQuickPromptsForImage(false);
+            if (!skipUserBubble) {
+                const localThumbUrl = previewObjectUrl;
+                appendMessage(messages, 'user', messageText || '[Mengirim gambar]', localThumbUrl);
+                input.value = '';
+                autoResizeTextarea(input);
+                pendingImageFile = null;
+                previewObjectUrl = null;
+                if (fileInput) fileInput.value = '';
+                if (previewBar) previewBar.hidden = true;
+                setQuickPromptsForImage(false);
+            }
 
             input.disabled = true;
             submit.disabled = true;
             if (attachBtn) attachBtn.disabled = true;
 
             const typing = appendTypingIndicator(messages);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 45000);
 
             try {
                 const response = await fetch(form.action, {
                     method: 'POST',
                     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     body: formData,
+                    signal: controller.signal,
                 });
                 const payload = await response.json().catch(() => ({}));
                 syncCsrf(payload);
@@ -692,37 +712,65 @@
 
                 if (response.status === 429) {
                     typing.remove();
-                    appendMessage(
+                    const errBubble = appendMessage(
                         messages,
                         'assistant',
                         payload.message || 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
                         null,
                         true
                     );
+                    attachRetryButton(errBubble, messageText, imageFile);
                     return;
                 }
 
                 if (!response.ok) {
-                    throw new Error(payload.message || payload.error || 'Pertanyaan belum dapat dikirim.');
+                    throw new Error(payload.message || payload.error || 'Koneksi ke Sensei sedang padat, silakan coba lagi.');
                 }
 
                 typing.remove();
                 appendMessage(messages, 'assistant', payload.reply || 'Maaf, belum ada jawaban.');
             } catch (error) {
                 typing.remove();
-                appendMessage(
-                    messages,
-                    'assistant',
-                    error.message || 'Terjadi kendala saat mengirim pertanyaan.',
-                    null,
-                    true
-                );
+                const friendlyMsg = (error && error.name === 'AbortError')
+                    ? 'Koneksi ke Sensei sedang padat atau waktu tunggu habis. Silakan coba lagi.'
+                    : (error && error.message ? error.message : 'Koneksi ke Sensei sedang padat, silakan coba lagi.');
+                const errBubble = appendMessage(messages, 'assistant', friendlyMsg, null, true);
+                attachRetryButton(errBubble, messageText, imageFile);
             } finally {
+                clearTimeout(timeoutId);
+                isSubmitting = false;
                 input.disabled = false;
                 submit.disabled = false;
                 if (attachBtn) attachBtn.disabled = false;
                 input.focus();
             }
+        };
+
+        const attachRetryButton = (bubbleEl, retryMessage, retryImage) => {
+            if (!bubbleEl) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'ai-msg-actions';
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'ai-msg-action-btn ai-retry-btn';
+            if (window.NihongoIcons) {
+                window.NihongoIcons.setLabel(retryBtn, 'refresh', 'Coba Lagi', 14);
+            } else {
+                retryBtn.textContent = 'Coba Lagi';
+            }
+            retryBtn.addEventListener('click', () => {
+                wrap.remove();
+                sendTutorAttempt(retryMessage, retryImage, true);
+            });
+            wrap.appendChild(retryBtn);
+            bubbleEl.appendChild(wrap);
+        };
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const message = input.value.trim();
+            const imageToSend = pendingImageFile;
+            await sendTutorAttempt(message, imageToSend, false);
         });
 
         bindQuickButtons();

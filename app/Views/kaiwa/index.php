@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Simulasi Kaiwa &amp; Mensetsu — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'kaiwa', 'glyph' => '話']) ?>
@@ -15,7 +15,7 @@
             <h1>Simulasi Kaiwa &amp; Mensetsu</h1>
             <p>Latih percakapan harian dan wawancara kerja (Keigo vs Teineigo vs Kasual) dengan audio ja-JP dan evaluasi kesopanan.</p>
         </div>
-        <a class="button primary" href="<?= site_url('kaiwa/voice-mensetsu') ?>">🎙️ Voice Mensetsu (Sensei AI)</a>
+        <a class="button primary" href="<?= site_url('kaiwa/voice-mensetsu') ?>"><?= ui_icon('mic', 16) ?><span>Voice Mensetsu (Sensei AI)</span></a>
     </section>
 
     <div class="filter-bar" aria-label="Kategori skenario kaiwa">

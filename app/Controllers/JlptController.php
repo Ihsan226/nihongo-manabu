@@ -143,10 +143,6 @@ class JlptController extends BaseController
 
     public function submitUjianGet(string $level): RedirectResponse
     {
-        // Hosting gratis kadang mengubah POST submit menjadi GET (?i=1) saat
-        // pemeriksaan anti-bot, sehingga route POST tidak cocok dan muncul 404.
-        // Jawaban pada request itu tidak sampai ke server; arahkan kembali ke
-        // halaman JLPT level yang sama dengan penjelasan, bukan halaman 404.
         $lvl = $this->normalizeLevel($level);
         return redirect()->to(site_url('jlpt?level=' . $lvl . '&submit_terputus=1'));
     }

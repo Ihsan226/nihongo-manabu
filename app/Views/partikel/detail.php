@@ -25,7 +25,7 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $particleEsc ?> (<?= esc($item['romaji']) ?>) — Partikel</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261226' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'partikel', 'glyph' => $item['partikel']]) ?>
@@ -207,8 +207,8 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
     </article>
 </main>
 
-<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20261226' ?>"></script>
-<script src="<?= base_url('assets/js/modules.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20261226' ?>"></script>
+<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20261230' ?>"></script>
+<script src="<?= base_url('assets/js/modules.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20261230' ?>"></script>
 <script>
 if (window.NihongoNotes) {
     window.NihongoNotes.mount(document.getElementById('partikelNotesMount'), {
