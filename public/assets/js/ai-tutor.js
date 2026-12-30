@@ -309,16 +309,16 @@
                 return;
             }
             const seg = segments[idx++];
-            if (seg.lang === 'ja-JP' && window.NihongoAudio) {
+            if (window.NihongoAudio) {
                 let advanced = false;
                 const advance = () => {
                     if (advanced || token !== ttsPlaybackToken) return;
                     advanced = true;
                     speakNext();
                 };
-                window.NihongoAudio.speak(seg.text, { rate: 0.9, onEnd: advance, onError: advance });
+                window.NihongoAudio.speak(seg.text, { rate: seg.lang === 'ja-JP' ? 0.9 : 1.0, lang: seg.lang === 'ja-JP' ? 'ja' : 'id', onEnd: advance, onError: advance });
                 // Jaga-jaga bila callback tidak pernah datang.
-                setTimeout(advance, Math.max(4000, seg.text.length * 350));
+                setTimeout(advance, Math.max(6000, seg.text.length * (seg.lang === 'ja-JP' ? 350 : 140)));
                 return;
             }
             if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {

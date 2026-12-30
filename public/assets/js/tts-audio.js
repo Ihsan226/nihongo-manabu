@@ -86,7 +86,7 @@
         }, 3200);
     }
 
-    function playHtml5Fallback(text, rate, onError, onEnd) {
+    function playHtml5Fallback(text, rate, onError, onEnd, lang) {
         try {
             if (!fallbackAudio) {
                 fallbackAudio = new Audio();
@@ -99,7 +99,7 @@
             const encoded = encodeURIComponent(String(text).slice(0, 200));
             fallbackAudio.onended = function () { if (typeof onEnd === 'function') onEnd(); };
             var base = window.location.pathname.indexOf('/index.php') !== -1 ? window.location.pathname.slice(0, window.location.pathname.indexOf('/index.php')) + '/index.php' : '';
-            fallbackAudio.src = window.location.origin + base + '/api/tts?tl=ja&q=' + encoded;
+            fallbackAudio.src = window.location.origin + base + '/api/tts?tl=' + (lang === 'id' ? 'id' : 'ja') + '&q=' + encoded;
             const playPromise = fallbackAudio.play();
             if (playPromise && typeof playPromise.catch === 'function') {
                 playPromise.catch(() => {
@@ -138,6 +138,7 @@
 
         const opts = options || {};
         const rate = Number(opts.rate) || 0.92;
+        const lang = opts.lang === 'id' ? 'id' : 'ja';
         unlockAudio();
 
         // 1. Native Android WebView TextToSpeech Bridge
@@ -157,16 +158,22 @@
                 }
 
                 const utter = new SpeechSynthesisUtterance(clean);
-                utter.lang = 'ja-JP';
+                utter.lang = lang === 'id' ? 'id-ID' : 'ja-JP';
                 utter.rate = rate;
                 utter.volume = 1;
 
-                const voice = cachedJaVoice || resolveJapaneseVoice();
+                let voice = null;
+                if (lang === 'ja') {
+                    voice = cachedJaVoice || resolveJapaneseVoice();
+                } else {
+                    const voices = window.speechSynthesis.getVoices() || [];
+                    voice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('id')) || null;
+                }
                 if (!voice) {
                     // Tidak ada voice Jepang di perangkat: speechSynthesis akan diam.
                     // Putar fallback sekarang juga, masih dalam gestur klik pengguna,
                     // supaya tidak diblokir kebijakan autoplay browser.
-                    playHtml5Fallback(clean, rate, opts.onError, opts.onEnd);
+                    playHtml5Fallback(clean, rate, opts.onError, opts.onEnd, lang);
                     return;
                 }
                 if (voice) {
@@ -185,7 +192,7 @@
                 utter.onerror = () => {
                     if (settled) return;
                     settled = true;
-                    playHtml5Fallback(clean, rate, opts.onError, opts.onEnd);
+                    playHtml5Fallback(clean, rate, opts.onError, opts.onEnd, lang);
                 };
 
                 window.speechSynthesis.speak(utter);
@@ -194,7 +201,7 @@
                 setTimeout(() => {
                     if (!settled && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
                         settled = true;
-                        playHtml5Fallback(clean, rate, opts.onError, opts.onEnd);
+                        playHtml5Fallback(clean, rate, opts.onError, opts.onEnd, lang);
                     }
                 }, 450);
                 return;
@@ -202,7 +209,7 @@
         }
 
         // 3. Fallback HTML5 <audio>
-        playHtml5Fallback(clean, rate, opts.onError, opts.onEnd);
+        playHtml5Fallback(clean, rate, opts.onError, opts.onEnd, lang);
     }
 
     window.NihongoAudio = {
