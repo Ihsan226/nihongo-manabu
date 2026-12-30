@@ -61,6 +61,7 @@ $routes->post('ssw/(:segment)/disqualify', 'SswController::disqualify/$1');
 $routes->post('api/srs/review', 'SrsController::review');
 $routes->get('api/srs/due', 'SrsController::due');
 $routes->post('api/user/activity', 'SrsController::logActivity');
+$routes->get('api/tts', 'TtsController::speak');
 
 // Simulasi Kaiwa & Mensetsu
 $routes->get('kaiwa', 'KaiwaController::index');

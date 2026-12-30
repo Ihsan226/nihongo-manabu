@@ -98,7 +98,8 @@
             fallbackAudio.playbackRate = Math.min(1.5, Math.max(0.6, Number(rate) || 1.0));
             const encoded = encodeURIComponent(String(text).slice(0, 200));
             fallbackAudio.onended = function () { if (typeof onEnd === 'function') onEnd(); };
-            fallbackAudio.src = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q=' + encoded;
+            var base = window.location.pathname.indexOf('/index.php') !== -1 ? window.location.pathname.slice(0, window.location.pathname.indexOf('/index.php')) + '/index.php' : '';
+            fallbackAudio.src = window.location.origin + base + '/api/tts?tl=ja&q=' + encoded;
             const playPromise = fallbackAudio.play();
             if (playPromise && typeof playPromise.catch === 'function') {
                 playPromise.catch(() => {
@@ -161,6 +162,13 @@
                 utter.volume = 1;
 
                 const voice = cachedJaVoice || resolveJapaneseVoice();
+                if (!voice) {
+                    // Tidak ada voice Jepang di perangkat: speechSynthesis akan diam.
+                    // Putar fallback sekarang juga, masih dalam gestur klik pengguna,
+                    // supaya tidak diblokir kebijakan autoplay browser.
+                    playHtml5Fallback(clean, rate, opts.onError, opts.onEnd);
+                    return;
+                }
                 if (voice) {
                     utter.voice = voice;
                 }
