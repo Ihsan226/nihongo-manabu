@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Raport Belajar Mingguan &amp; Bulanan — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'raport', 'glyph' => '績']) ?>
@@ -357,6 +357,6 @@ window.NIHONGO_REPORT_CONFIG = {
     csrfHash: <?= json_encode(csrf_hash()) ?>
 };
 </script>
-<script src="<?= base_url('assets/js/report.js')?v=<?= @filemtime(FCPATH . 'assets/js/report.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/report.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/report.js') ?: '20270101' ?>"></script>
 </body>
 </html>

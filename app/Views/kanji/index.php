@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kanji JLPT N5 — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?>">
 </head>
 <body>
     <?= view('partials/navbar', ['active' => 'kanji', 'glyph' => '日']) ?>
@@ -140,7 +140,7 @@
         ], JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
-    <script src="<?= base_url('assets/js/drawing-pad.js')?v=<?= @filemtime(FCPATH . 'assets/js/drawing-pad.js') ?: '20270101' ?> ?>"></script>
-    <script src="<?= base_url('assets/js/modules.js')?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20270101' ?> ?>"></script>
+    <script src="<?= base_url('assets/js/drawing-pad.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/drawing-pad.js') ?: '20270101' ?>"></script>
+    <script src="<?= base_url('assets/js/modules.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20270101' ?>"></script>
 </body>
 </html>

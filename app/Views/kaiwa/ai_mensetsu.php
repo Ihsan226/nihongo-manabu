@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Simulasi Kaiwa &amp; Mensetsu AI — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'kaiwa', 'glyph' => '面']) ?>
@@ -429,6 +429,6 @@ window.NIHONGO_AI_MENSETSU_CONFIG = {
     csrfHash: <?= json_encode(csrf_hash()) ?>
 };
 </script>
-<script src="<?= base_url('assets/js/ai-mensetsu.js')?v=<?= @filemtime(FCPATH . 'assets/js/ai-mensetsu.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/ai-mensetsu.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/ai-mensetsu.js') ?: '20270101' ?>"></script>
 </body>
 </html>

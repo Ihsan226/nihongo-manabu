@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bank Jawaban Salah JLPT — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'jlpt', 'glyph' => '復']) ?>
@@ -68,6 +68,6 @@
 <script>
 window.jlptMistakeResolveUrl = <?= json_encode(site_url('jlpt/bank-salah/resolve')) ?>;
 </script>
-<script src="<?= base_url('assets/js/modules.js')?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/modules.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20270101' ?>"></script>
 </body>
 </html>

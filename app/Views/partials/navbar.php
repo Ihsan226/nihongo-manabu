@@ -287,9 +287,9 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
     <?= view('partials/ai_tutor_widget', ['active' => $active]) ?>
 <?php endif; ?>
 
-<script src="<?= base_url('assets/js/ui-icons.js')?v=<?= @filemtime(FCPATH . 'assets/js/ui-icons.js') ?: '20270101' ?> ?>"></script>
-<script src="<?= base_url('assets/js/tts-audio.js')?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20270101' ?> ?>"></script>
-<script src="<?= base_url('assets/js/user-notes.js')?v=<?= @filemtime(FCPATH . 'assets/js/user-notes.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/ui-icons.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/ui-icons.js') ?: '20270101' ?>"></script>
+<script src="<?= base_url('assets/js/tts-audio.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20270101' ?>"></script>
+<script src="<?= base_url('assets/js/user-notes.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/user-notes.js') ?: '20270101' ?>"></script>
 <!-- GLOBAL SEARCH COMMAND PALETTE (Ctrl+K / Cmd+K) -->
 <div class="global-search-backdrop" id="globalSearchBackdrop" hidden>
     <div class="global-search-modal" role="dialog" aria-modal="true" aria-label="Pencarian Cepat Nihongo Step">
@@ -319,7 +319,7 @@ window.NIHONGO_GLOBAL_SEARCH_CONFIG = {
     tutorUrl: <?= json_encode(site_url('tutor')) ?>
 };
 </script>
-<script src="<?= base_url('assets/js/global-search.js')?v=<?= @filemtime(FCPATH . 'assets/js/global-search.js') ?: '20270101' ?> ?>" defer></script>
+<script src="<?= base_url('assets/js/global-search.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/global-search.js') ?: '20270101' ?>" defer></script>
 
 <script>
 (function () {

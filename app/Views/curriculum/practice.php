@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Latihan &amp; Koreksi Kurikulum (Sensei AI) — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'latihan-kurikulum', 'glyph' => '練']) ?>
@@ -135,6 +135,6 @@ window.NIHONGO_CURRICULUM_CONFIG = {
     csrfHash: <?= json_encode(csrf_hash()) ?>
 };
 </script>
-<script src="<?= base_url('assets/js/curriculum.js')?v=<?= @filemtime(FCPATH . 'assets/js/curriculum.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/curriculum.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/curriculum.js') ?: '20270101' ?>"></script>
 </body>
 </html>
