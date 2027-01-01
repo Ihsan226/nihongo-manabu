@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Persiapan Keberangkatan &amp; Kalkulator Gaji Jepang — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'persiapan', 'glyph' => '旅']) ?>
@@ -502,6 +502,6 @@ window.persiapanConfig = <?= json_encode([
     'csrfHash'          => csrf_hash(),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= base_url('assets/js/persiapan.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/persiapan.js') ?: '20261230' ?>" defer></script>
+<script src="<?= base_url('assets/js/persiapan.js')?v=<?= @filemtime(FCPATH . 'assets/js/persiapan.js') ?: '20270101' ?> ?>" defer></script>
 </body>
 </html>

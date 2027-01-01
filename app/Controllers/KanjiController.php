@@ -26,6 +26,7 @@ class KanjiController extends BaseController
             'Orang & Keluarga',
             'Alam & Tempat',
             'Kata Kerja & Sifat',
+            'Kerja & Masyarakat',
         ];
         $categoryCounts = array_fill_keys($orderedCategories, 0);
 

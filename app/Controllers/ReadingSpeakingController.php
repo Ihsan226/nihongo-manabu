@@ -78,7 +78,7 @@ class ReadingSpeakingController extends BaseController
             $addItem($row);
         }
 
-        // 2. Kalimat & Frasa N5-N3
+        // 2. Kalimat & Frasa N5-N1
         $sentenceItems = [
             ['target' => '毎日六時に起きます。', 'reading' => 'まいにちろくじにおきます。', 'romaji' => 'mainichi rokuji ni okimasu.', 'arti' => 'Setiap hari saya bangun pukul enam.', 'level' => 'N5', 'category' => 'Kalimat'],
             ['target' => '駅まで歩いて十分かかります。', 'reading' => 'えきまであるいてじゅっぷんかかります。', 'romaji' => 'eki made aruite juppun kakarimasu.', 'arti' => 'Jalan kaki ke stasiun memakan waktu sepuluh menit.', 'level' => 'N5', 'category' => 'Kalimat'],
@@ -89,21 +89,30 @@ class ReadingSpeakingController extends BaseController
             ['target' => '日本の生活にも少しずつ慣れてきました。', 'reading' => 'にほんのせいかつにもすこしずつなれてきました。', 'romaji' => 'nihon no seikatsu ni mo sukoshizutsu narete kimashita.', 'arti' => 'Saya mulai terbiasa sedikit demi sedikit dengan kehidupan di Jepang.', 'level' => 'N3', 'category' => 'Kalimat'],
             ['target' => '新しい環境で経験を積みたいと思っています。', 'reading' => 'あたらしいかんきょうでけいけんをつみたいとおもっています。', 'romaji' => 'atarashii kankyou de keiken o tsumitai to omotte imasu.', 'arti' => 'Saya berencana ingin menimba pengalaman di lingkungan baru.', 'level' => 'N3', 'category' => 'Kalimat'],
             ['target' => '健康のために毎日運動するようにしています。', 'reading' => 'けんこうのためにまいにちうんどうするようにしています。', 'romaji' => 'kenkou no tame ni mainichi undou suru you ni shite imasu.', 'arti' => 'Demi kesehatan, saya berusaha berolahraga setiap hari.', 'level' => 'N3', 'category' => 'Kalimat'],
+            ['target' => '会議の資料を事前に確認しておいてください。', 'reading' => 'かいぎのしりょうをじぜんにかくにんしておいてください。', 'romaji' => 'kaigi no shiryou o jizen ni kakunin shite oite kudasai.', 'arti' => 'Tolong periksa materi rapat terlebih dahulu sebelumnya.', 'level' => 'N2', 'category' => 'Kalimat'],
+            ['target' => '努力を重ねた結果、目標を達成することができた。', 'reading' => 'どりょくをかさねたけっか、もくひょうをたっせいすることができた。', 'romaji' => 'doryoku o kasaneta kekka, mokuhyou o tassei suru koto ga dekita.', 'arti' => 'Hasil dari terus berusaha, saya berhasil mencapai target.', 'level' => 'N2', 'category' => 'Kalimat'],
+            ['target' => 'ご多忙のところ恐れ入りますが、ご検討のほどよろしくお願いいたします。', 'reading' => 'ごたぼうのところおそれいりますが、ごけんとうのほどよろしくおねがいいたします。', 'romaji' => 'gotabou no tokoro osoreirimasu ga, gokentou no hodo yoroshiku onegai itashimasu.', 'arti' => 'Mohon maaf di tengah kesibukan Anda, mohon pertimbangannya.', 'level' => 'N2', 'category' => 'Keigo / Bisnis'],
+            ['target' => '少子高齢化に伴い、介護現場の人材不足が深刻化している。', 'reading' => 'しょうしこうれいかにともない、かいごげんばのじんざいぶそくがしんこくかしている。', 'romaji' => 'shoushi koureika ni tomonai, kaigo genba no jinzaibusoku ga shinkokuka shite iru.', 'arti' => 'Seiring penuaan populasi, kekurangan tenaga kerja di bidang perawatan lansia semakin serius.', 'level' => 'N1', 'category' => 'Artikel / Opini'],
+            ['target' => '多様な価値観を尊重しつつ、建設的な議論を進めるべきだ。', 'reading' => 'たようなかちかんをそんちょうしつつ、けんせつてきなぎろんをすすめるべきだ。', 'romaji' => 'tayou na kachikan o sonchou shitsutsu, kensetsuteki na giron o susumeru beki da.', 'arti' => 'Sambil menghormati beragam nilai, kita sebaiknya memajukan diskusi yang konstruktif.', 'level' => 'N1', 'category' => 'Artikel / Opini'],
+            ['target' => '何卒ご理解とご協力を賜りますようお願い申し上げます。', 'reading' => 'なにとぞごりかいとごきょうりょくをたまわりますようおねがいもうしあげます。', 'romaji' => 'nanitozo gorikai to gokyouryoku o tamawarimasu you onegai moushiagemasu.', 'arti' => 'Kami mohon pengertian dan kerja sama Anda dengan sebesar-besarnya.', 'level' => 'N1', 'category' => 'Keigo / Bisnis'],
+            ['target' => '安全第一を心がけ、毎日確認を徹底しています。', 'reading' => 'あんぜんだいいちをこころがけ、まいにちかくにんをてっていしています。', 'romaji' => 'anzen daiichi o kokorogake, mainichi kakunin o tettei shite imasu.', 'arti' => 'Saya selalu mengutamakan keselamatan dan menerapkan pemeriksaan setiap hari.', 'level' => 'N3', 'category' => 'Percakapan Kerja / SSW', 'is_ssw' => true],
+            ['target' => 'チームワークを大切にして、お互いに助け合います。', 'reading' => 'ちーむわーくをたいせつにして、おたがいにたすけあいます。', 'romaji' => 'chiimuwaaku o taisetsu ni shite, otagai ni tasukeaimasu.', 'arti' => 'Saya menghargai kerja sama tim dan saling membantu satu sama lain.', 'level' => 'N4', 'category' => 'Percakapan Kerja / SSW', 'is_ssw' => true],
+            ['target' => '報連相を意識し、ミスを防ぐように努めています。', 'reading' => 'ほうれんそうをいしきし、みすをふせぐようにつとめています。', 'romaji' => 'hourensou o ishiki shi, misu o fusegu you ni tsutomete imasu.', 'arti' => 'Saya sadar akan Hourensou dan berusaha mencegah kesalahan.', 'level' => 'N3', 'category' => 'Percakapan Kerja / SSW', 'is_ssw' => true],
         ];
         foreach ($sentenceItems as $row) {
             $addItem($row);
         }
 
-        // 3. Kosakata N5-N3 dari DB (jika tersedia)
+        // 3. Kosakata N5-N1 dari DB (jika tersedia)
         try {
             $db = Database::connect();
             if ($db->tableExists('kosakata')) {
                 $dbRows = $db->table('kosakata')
-                    ->select('kanji, hiragana, romaji, arti, level_jlpt, jenis')
-                    ->whereIn('level_jlpt', ['N5', 'N4', 'N3'])
-                    ->orderBy('FIELD(level_jlpt, "N5", "N4", "N3")', '', false)
+                    ->select('kanji, hiragana, romaji, arti, jlpt_level, jenis_kata')
+                    ->whereIn('jlpt_level', ['N5', 'N4', 'N3', 'N2', 'N1'])
+                    ->orderBy('FIELD(jlpt_level, "N5", "N4", "N3", "N2", "N1")', '', false)
                     ->orderBy('id', 'ASC')
-                    ->limit(36)
+                    ->limit(110)
                     ->get()
                     ->getResultArray();
 
@@ -120,8 +129,8 @@ class ReadingSpeakingController extends BaseController
                         'reading'  => $reading,
                         'romaji'   => (string) ($r['romaji'] ?? ''),
                         'arti'     => (string) ($r['arti'] ?? ''),
-                        'level'    => (string) ($r['level_jlpt'] ?? 'N5'),
-                        'category' => trim((string) ($r['jenis'] ?? 'Kosakata')) ?: 'Kosakata',
+                        'level'    => (string) ($r['jlpt_level'] ?? 'N5'),
+                        'category' => trim((string) ($r['jenis_kata'] ?? 'Kosakata')) ?: 'Kosakata',
                         'is_ssw'   => false,
                     ]);
                 }

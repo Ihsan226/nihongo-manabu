@@ -20,7 +20,10 @@ class VocabularyModel extends Model
      */
     public function getCategoryCounts(): array
     {
-        $ordered = ['sapaan', 'kegiatan', 'waktu', 'tempat', 'kerja', 'sifat', 'keluarga', 'makanan', 'mensetsu'];
+        $ordered = [
+            'sapaan', 'kegiatan', 'waktu', 'tempat', 'kerja', 'sifat', 'keluarga', 'makanan', 'mensetsu',
+            'onomatope', 'keigo_bisnis', 'ssw_kaigo', 'ssw_restoran', 'ssw_makanan', 'ssw_pertanian', 'ssw_manufaktur',
+        ];
         $counts = array_fill_keys($ordered, 0);
 
         $rows = $this->select('tema, COUNT(*) AS total')
@@ -29,7 +32,9 @@ class VocabularyModel extends Model
 
         foreach ($rows as $row) {
             $tema = (string) ($row['tema'] ?? '');
-            $counts[$tema] = (int) ($row['total'] ?? 0);
+            if ($tema !== '') {
+                $counts[$tema] = (int) ($row['total'] ?? 0);
+            }
         }
 
         return array_filter($counts, static fn(int $cnt): bool => $cnt > 0);

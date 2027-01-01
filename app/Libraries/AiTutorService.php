@@ -833,4 +833,597 @@ PROMPT;
 
         return preg_match('/(?:' . $left . '[\\s\\S]{0,80}' . $right . '|' . $right . '[\\s\\S]{0,80}' . $left . ')/u', $query) === 1;
     }
+
+    /**
+     * Evaluasi raport belajar mingguan/bulanan dari metrik database.
+     *
+     * @param array<string, mixed> $metrics
+     * @return array<string, mixed>
+     */
+    public function generateLearningReport(array $metrics, string $periodLabel): array
+    {
+        $systemPrompt = <<<'PROMPT'
+Kamu adalah Sensei AI Nihongo Step, mentor belajar bahasa Jepang untuk pelajar dan calon pekerja Indonesia (JLPT N5–N1 & SSW).
+Berdasarkan data statistik belajar nyata pengguna pada periode tertentu, buatlah evaluasi raport belajar dalam Bahasa Indonesia yang memotivasi, spesifik pada angka/kelemahan pengguna, dan praktis.
+
+WAJIB balas HANYA dalam format JSON murni tanpa teks lain di luar JSON:
+{
+  "performance_summary": "Pencapaian Terbaik: 2-3 kalimat ringkasan kekuatan & pencapaian utama pengguna berdasarkan angka",
+  "areas_to_improve": ["Prioritas Perbaikan Utama 1 berdasarkan data/mistake vault", "Prioritas Perbaikan Utama 2"],
+  "action_plan": ["Hari 1-2: target latihan singkat", "Hari 3-4: target latihan singkat", "Hari 5-6: target latihan singkat", "Hari 7: evaluasi & review mingguan"],
+  "readiness_note": "catatan singkat kesiapan JLPT/SSW pengguna saat ini"
+}
+PROMPT;
+
+        $metricsJson = json_encode($metrics, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+        $userPrompt = "Periode Raport: {$periodLabel}\nStatistik Belajar Pengguna:\n{$metricsJson}";
+
+        $result = $this->requestGemini($systemPrompt, [
+            ['role' => 'user', 'parts' => [['text' => $userPrompt]]],
+        ], 0.4, 1100);
+
+        if ($result['ok']) {
+            $decoded = $this->decodeJsonObject($result['text']);
+            if ($decoded !== null && !empty($decoded['performance_summary'])) {
+                return [
+                    'source'              => 'gemini',
+                    'performance_summary' => trim((string) $decoded['performance_summary']),
+                    'areas_to_improve'    => array_values(array_filter(array_map('strval', (array) ($decoded['areas_to_improve'] ?? [])))),
+                    'action_plan'         => array_values(array_filter(array_map('strval', (array) ($decoded['action_plan'] ?? [])))),
+                    'readiness_note'      => trim((string) ($decoded['readiness_note'] ?? '')),
+                ];
+            }
+        }
+
+        return $this->generateLearningReportLocal($metrics, $periodLabel);
+    }
+
+    /**
+     * @param array<string, mixed> $metrics
+     * @return array<string, mixed>
+     */
+    public function generateLearningReportLocal(array $metrics, string $periodLabel): array
+    {
+        $activeDays = (int) ($metrics['active_days'] ?? 0);
+        $totalMinutes = (int) ($metrics['total_minutes'] ?? 0);
+        $srsTotal = (int) ($metrics['srs_total_reviewed'] ?? 0);
+        $jlptCount = (int) ($metrics['jlpt_attempts'] ?? 0);
+        $jlptAvg = (int) ($metrics['jlpt_avg_score'] ?? 0);
+        $mensetsuCount = (int) ($metrics['mensetsu_count'] ?? 0);
+        $mistakes = (array) ($metrics['top_mistakes'] ?? []);
+
+        $summary = "Pada periode {$periodLabel}, kamu mencatat {$activeDays} hari aktif belajar ({$totalMinutes} menit) dan mengulas {$srsTotal} item SRS.";
+        if ($jlptCount > 0) {
+            $summary .= " Kamu juga menyelesaikan {$jlptCount} latihan/tryout JLPT dengan skor rata-rata {$jlptAvg}.";
+        }
+        if ($mensetsuCount > 0) {
+            $summary .= " Simulasi Mensetsu AI telah diikuti sebanyak {$mensetsuCount} kali.";
+        }
+
+        $areas = [];
+        if ($activeDays < 3) {
+            $areas[] = 'Konsistensi belajar harian masih perlu ditingkatkan (target minimal 10–15 menit setiap hari).';
+        }
+        if ($mistakes !== []) {
+            $firstM = $mistakes[0];
+            $areas[] = 'Masih ada catatan kesalahan di Mistake Vault (' . ($firstM['module_type'] ?? 'materi') . ') yang perlu diulang sampai tuntas.';
+        }
+        if ($mensetsuCount === 0) {
+            $areas[] = 'Belum ada latihan wawancara Mensetsu AI pada periode ini untuk menguji kelancaran berbicara.';
+        }
+        if ($areas === []) {
+            $areas[] = 'Pertahankan ritme ulasan SRS agar kosakata dan kanji yang sudah dikuasai tidak cepat lupa.';
+        }
+
+        $plan = [
+            'Hari 1–2: Luangkan 15 menit/hari untuk menyelesaikan antrean ulasan SRS (Hiragana/Katakana/Kanji/Kosakata).',
+            'Hari 3–4: Tinjau dan selesaikan minimal 5 item aktif di Mistake Vault agar kesalahan serupa tidak terulang.',
+            'Hari 5–6: Lakukan 1 sesi Latihan Membaca/Berbicara atau Menulis Sakubun untuk melatih produksi kalimat.',
+            'Hari 7: Ikuti 1 sesi Simulasi Mensetsu AI atau Tryout mini untuk mengukur peningkatan skor.',
+        ];
+
+        $readiness = $jlptAvg >= 70 || $srsTotal >= 40
+            ? 'Fondasi belajarmu sudah cukup solid. Tingkatkan latihan soal berbatas waktu dan simulasi wawancara.'
+            : 'Fokus memperkuat kosakata dasar, partikel, dan konsistensi harian sebelum mengikuti ujian resmi.';
+
+        return [
+            'source'              => 'local',
+            'performance_summary' => $summary,
+            'areas_to_improve'    => $areas,
+            'action_plan'         => $plan,
+            'readiness_note'      => $readiness,
+        ];
+    }
+
+    /**
+     * Satu giliran wawancara dinamis Mensetsu AI berbasis CV & target pekerjaan.
+     *
+     * @param array<string, mixed> $sessionContext
+     * @param list<array<string, mixed>> $history
+     * @return array{source:string, interviewer_jp:string, interviewer_romaji:string, interviewer_id:string, interviewer_note:string, is_closing:bool}
+     */
+    public function conductAiMensetsuTurn(
+        array $sessionContext,
+        array $history,
+        string $userAnswer,
+        int $questionNumber,
+        int $maxQuestions
+    ): array {
+        $targetJob = trim((string) ($sessionContext['target_job'] ?? 'SSW / Pekerja Umum'));
+        $level = trim((string) ($sessionContext['language_level'] ?? 'N5-N4'));
+        $cvSummary = mb_substr(trim((string) ($sessionContext['cv_summary'] ?? '')), 0, 1800, 'UTF-8');
+        $locationLabel = trim((string) ($sessionContext['location_label'] ?? ''));
+        $locationLine = $locationLabel !== '' ? "\nKonteks Lokasi / Zona Waktu Kandidat saat ini: {$locationLabel}." : '';
+
+        $levelInstruction = match ($level) {
+            'N2-N1' => 'Gunakan bahasa Jepang bisnis formal / Keigo (Sonkeigo & Kenjougo) secara alami.',
+            'N3'    => 'Gunakan bahasa Jepang wawancara standar (Teineigo / Desu-Masu) dengan kosakata kerja menengah.',
+            default => 'Gunakan bahasa Jepang sederhana dan jelas (level N5–N4, Desu-Masu, kalimat pendek mudah dipahami).',
+        };
+
+        $systemPrompt = <<<PROMPT
+Kamu adalah pewawancara (Mensetsukan / 面接官) perusahaan Jepang untuk posisi: {$targetJob}.
+Tingkat bahasa wawancara: {$level}. {$levelInstruction}{$locationLine}
+
+Profil / CV Kandidat:
+{$cvSummary}
+
+ATURAN KETAT:
+1. Ajukan HANYA 1 pertanyaan per giliran. Jangan memborong beberapa pertanyaan sekaligus.
+2. Pada pertanyaan ke-1, sapa kandidat dengan sopan dan minta kandidat memperkenalkan diri (Jikoshoukai).
+3. Pada pertanyaan ke-2 hingga terakhir, gali isi CV asli kandidat (pengalaman kerja/magang, pendidikan, sertifikat, alasan melamar sektor {$targetJob}, kelebihan/kekurangan, atau studi kasus kerja) serta berikan follow-up yang nyambung dengan jawaban kandidat sebelumnya.
+4. Saat ini adalah pertanyaan ke-{$questionNumber} dari total {$maxQuestions} pertanyaan. Jika {$questionNumber} > {$maxQuestions}, sampaikan penutup wawancara yang sopan dan set "is_closing": true.
+
+WAJIB balas HANYA dalam format JSON murni:
+{
+  "interviewer_jp": "kalimat pewawancara dalam bahasa Jepang (Kanji/Kana natural)",
+  "interviewer_romaji": "transkripsi romaji lengkap",
+  "interviewer_id": "terjemahan Bahasa Indonesia yang akurat",
+  "interviewer_note": "catatan singkat/tanggapan hangat 1 kalimat tentang jawaban kandidat sebelumnya (kosongkan jika pertanyaan ke-1)",
+  "is_closing": false
+}
+PROMPT;
+
+        $contents = [];
+        $recent = \array_slice($history, -8);
+        foreach ($recent as $turn) {
+            $jp = trim((string) ($turn['interviewer_jp'] ?? ''));
+            if ($jp !== '') {
+                $contents[] = ['role' => 'model', 'parts' => [['text' => $jp]]];
+            }
+            $uAns = trim((string) ($turn['user_answer'] ?? ''));
+            if ($uAns !== '') {
+                $contents[] = ['role' => 'user', 'parts' => [['text' => $uAns]]];
+            }
+        }
+
+        if ($questionNumber === 1 && $contents === []) {
+            $contents[] = ['role' => 'user', 'parts' => [['text' => '面接を始めましょう。よろしくお願いいたします。']]];
+        } elseif ($userAnswer !== '') {
+            $contents[] = ['role' => 'user', 'parts' => [['text' => $userAnswer]]];
+        }
+
+        $result = $this->requestGemini($systemPrompt, $contents, 0.55, 850);
+        if ($result['ok']) {
+            $decoded = $this->decodeJsonObject($result['text']);
+            if ($decoded !== null && !empty($decoded['interviewer_jp'])) {
+                return [
+                    'source'             => 'gemini',
+                    'interviewer_jp'     => trim((string) $decoded['interviewer_jp']),
+                    'interviewer_romaji' => trim((string) ($decoded['interviewer_romaji'] ?? '')),
+                    'interviewer_id'     => trim((string) ($decoded['interviewer_id'] ?? '')),
+                    'interviewer_note'   => trim((string) ($decoded['interviewer_note'] ?? '')),
+                    'is_closing'         => !empty($decoded['is_closing']) || $questionNumber > $maxQuestions,
+                ];
+            }
+        }
+
+        return $this->conductAiMensetsuTurnLocal($targetJob, $questionNumber, $maxQuestions);
+    }
+
+    /**
+     * @return array{source:string, interviewer_jp:string, interviewer_romaji:string, interviewer_id:string, interviewer_note:string, is_closing:bool}
+     */
+    private function conductAiMensetsuTurnLocal(string $targetJob, int $questionNumber, int $maxQuestions): array
+    {
+        if ($questionNumber > $maxQuestions) {
+            return [
+                'source'             => 'local',
+                'interviewer_jp'     => 'ありがとうございました。これで面接を終わります。お疲れ様でした。',
+                'interviewer_romaji' => 'Arigatou gozaimashita. Kore de mensetsu o owarimasu. Otsukaresama deshita.',
+                'interviewer_id'     => 'Terima kasih banyak. Wawancara hari ini selesai sampai di sini.',
+                'interviewer_note'   => 'Jawabanmu sudah dicatat. Silakan klik Akhiri & Nilai Wawancara.',
+                'is_closing'         => true,
+            ];
+        }
+
+        $bank = [
+            1 => [
+                'jp'     => '初めまして。本日はよろしくお願いいたします。まず、自己紹介をお願いします。',
+                'romaji' => 'Hajimemashite. Honjitsu wa yoroshiku onegaishimasu. Mazu, jikoshoukai o onegaishimasu.',
+                'id'     => 'Salam kenal. Mohon kerja samanya hari ini. Pertama-tama, silakan perkenalkan diri Anda.',
+            ],
+            2 => [
+                'jp'     => "どうして{$targetJob}の仕事を選びましたか。",
+                'romaji' => "Doushite {$targetJob} no shigoto o erabimashita ka.",
+                'id'     => "Mengapa Anda memilih pekerjaan di bidang {$targetJob}?",
+            ],
+            3 => [
+                'jp'     => '今までの経験の中で、一番頑張ったことは何ですか。',
+                'romaji' => 'Ima made no keiken no naka de, ichiban ganbatta koto wa nan desu ka.',
+                'id'     => 'Dari pengalaman Anda selama ini, hal apa yang paling Anda perjuangkan?',
+            ],
+            4 => [
+                'jp'     => 'あなたの長所と短所を教えてください。',
+                'romaji' => 'Anata no chousho to tansho o oshiete kudasai.',
+                'id'     => 'Tolong beritahu kelebihan dan kekurangan Anda.',
+            ],
+        ];
+        $pick = $bank[$questionNumber] ?? [
+            'jp'     => '日本で働き始めたら、どのような目標を達成したいですか。',
+            'romaji' => 'Nihon de hatarakihajimetara, dono you na mokuhyou o tassei shitai desu ka.',
+            'id'     => 'Jika mulai bekerja di Jepang nanti, target seperti apa yang ingin Anda capai?',
+        ];
+
+        return [
+            'source'             => 'local',
+            'interviewer_jp'     => $pick['jp'],
+            'interviewer_romaji' => $pick['romaji'],
+            'interviewer_id'     => $pick['id'],
+            'interviewer_note'   => $questionNumber > 1 ? 'Terima kasih atas jawabannya, mari lanjut ke pertanyaan berikutnya.' : '',
+            'is_closing'         => false,
+        ];
+    }
+
+    /**
+     * Evaluasi akhir sesi wawancara Mensetsu AI.
+     *
+     * @param array<string, mixed> $sessionContext
+     * @param list<array<string, mixed>> $history
+     * @return array<string, mixed>
+     */
+    public function evaluateAiMensetsuSession(array $sessionContext, array $history): array
+    {
+        $targetJob = trim((string) ($sessionContext['target_job'] ?? 'SSW / Pekerja Umum'));
+        $level = trim((string) ($sessionContext['language_level'] ?? 'N5-N4'));
+        $cvSummary = mb_substr(trim((string) ($sessionContext['cv_summary'] ?? '')), 0, 1400, 'UTF-8');
+
+        $transcriptLines = [];
+        foreach (\array_slice($history, -10) as $idx => $turn) {
+            $q = trim((string) ($turn['interviewer_jp'] ?? ''));
+            $a = trim((string) ($turn['user_answer'] ?? ''));
+            if ($q !== '' || $a !== '') {
+                $num = $idx + 1;
+                $transcriptLines[] = "Q{$num} (Pewawancara): {$q}\nA{$num} (Kandidat): " . ($a !== '' ? $a : '(tidak dijawab)');
+            }
+        }
+        $transcriptText = implode("\n\n", $transcriptLines);
+
+        $systemPrompt = <<<'PROMPT'
+Kamu adalah Sensei AI Nihongo Step sekaligus asesor wawancara kerja Jepang (Mensetsu).
+Evaluasi transkrip wawancara kandidat dibandingkan dengan CV dan target pekerjaannya secara objektif, suportif, dan edukatif dalam Bahasa Indonesia.
+
+WAJIB balas HANYA dalam format JSON murni:
+{
+  "score_overall": 80,
+  "score_relevance": 82,
+  "score_language": 76,
+  "score_etiquette": 85,
+  "summary": "ringkasan evaluasi 2-3 kalimat",
+  "good_points": ["hal bagus 1", "hal bagus 2"],
+  "corrections": [
+    {
+      "user_said": "kutipan jawaban kandidat",
+      "better_jp": "versi bahasa Jepang/Keigo yang lebih natural + (romaji)",
+      "explanation_id": "alasan perbaikan dalam Bahasa Indonesia"
+    }
+  ],
+  "vocabulary": [
+    {"jp": "単語", "reading": "たんご (tango)", "arti": "arti bahasa Indonesia"}
+  ]
+}
+PROMPT;
+
+        $userPrompt = "Target Pekerjaan: {$targetJob}\nLevel Wawancara: {$level}\nRingkasan CV:\n{$cvSummary}\n\nTranskrip Wawancara:\n{$transcriptText}";
+
+        $result = $this->requestGemini($systemPrompt, [
+            ['role' => 'user', 'parts' => [['text' => $userPrompt]]],
+        ], 0.35, 1300);
+
+        if ($result['ok']) {
+            $decoded = $this->decodeJsonObject($result['text']);
+            if ($decoded !== null && isset($decoded['score_overall'])) {
+                return [
+                    'source'          => 'gemini',
+                    'score_overall'   => max(0, min(100, (int) $decoded['score_overall'])),
+                    'score_relevance' => max(0, min(100, (int) ($decoded['score_relevance'] ?? $decoded['score_overall']))),
+                    'score_language'  => max(0, min(100, (int) ($decoded['score_language'] ?? $decoded['score_overall']))),
+                    'score_etiquette' => max(0, min(100, (int) ($decoded['score_etiquette'] ?? $decoded['score_overall']))),
+                    'summary'         => trim((string) ($decoded['summary'] ?? '')),
+                    'good_points'     => array_values(array_filter(array_map('strval', (array) ($decoded['good_points'] ?? [])))),
+                    'corrections'     => is_array($decoded['corrections'] ?? null) ? array_slice($decoded['corrections'], 0, 5) : [],
+                    'vocabulary'      => is_array($decoded['vocabulary'] ?? null) ? array_slice($decoded['vocabulary'], 0, 6) : [],
+                ];
+            }
+        }
+
+        return $this->evaluateAiMensetsuLocal($targetJob, $history);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $history
+     * @return array<string, mixed>
+     */
+    private function evaluateAiMensetsuLocal(string $targetJob, array $history): array
+    {
+        $answeredCount = 0;
+        foreach ($history as $turn) {
+            if (trim((string) ($turn['user_answer'] ?? '')) !== '') {
+                $answeredCount++;
+            }
+        }
+        $base = min(90, 55 + ($answeredCount * 7));
+
+        return [
+            'source'          => 'local',
+            'score_overall'   => $base,
+            'score_relevance' => $base,
+            'score_language'  => max(50, $base - 4),
+            'score_etiquette' => min(95, $base + 3),
+            'summary'         => "Kamu menjawab {$answeredCount} pertanyaan wawancara untuk posisi {$targetJob}. Terus latih penggunaan pola sopan (Desu/Masu atau Keigo) dan hubungkan jawaban dengan pengalaman CV-mu.",
+            'good_points'     => [
+                'Berani merespons pertanyaan wawancara secara runtut.',
+                'Mempraktikkan alur perkenalan dan penjelasan motivasi kerja.',
+            ],
+            'corrections'     => [
+                [
+                    'user_said'      => 'Saya ingin bekerja keras di Jepang.',
+                    'better_jp'      => '日本の職場で安全とルールを守り、一生懸命頑張りたいと思います。(Nihon no shokuba de anzen to ruuru o mamori, isshoukenmei ganbaritai to omoimasu.)',
+                    'explanation_id' => 'Menyebutkan komitmen pada keselamatan (安全) dan aturan kerja membuat jawaban lebih meyakinkan bagi pewawancara Jepang.',
+                ],
+            ],
+            'vocabulary'      => [
+                ['jp' => '志望動機', 'reading' => 'しぼうどうき (shibou douki)', 'arti' => 'alasan / motivasi melamar'],
+                ['jp' => '一生懸命', 'reading' => 'いっしょうけんめい (isshoukenmei)', 'arti' => 'dengan sekuat tenaga'],
+                ['jp' => '責任感', 'reading' => 'せきにんかん (sekininkan)', 'arti' => 'rasa tanggung jawab'],
+            ],
+        ];
+    }
+
+    /**
+     * Ide jawaban singkat untuk membantu kandidat menjawab pertanyaan Mensetsu.
+     *
+     * @param array<string, mixed> $sessionContext
+     * @return array{source:string, tips_id:string, samples:list<array{jp:string, romaji:string, arti:string}>}
+     */
+    public function generateMensetsuAnswerHint(array $sessionContext, string $questionJp): array
+    {
+        $targetJob = trim((string) ($sessionContext['target_job'] ?? 'SSW / Pekerja Umum'));
+        $level = trim((string) ($sessionContext['language_level'] ?? 'N5-N4'));
+        $cvSummary = mb_substr(trim((string) ($sessionContext['cv_summary'] ?? '')), 0, 900, 'UTF-8');
+
+        $systemPrompt = <<<'PROMPT'
+Kamu adalah Sensei AI Nihongo Step yang membantu kandidat menyiapkan jawaban wawancara kerja Jepang (Mensetsu).
+Berikan 1 tips singkat dalam Bahasa Indonesia dan 2 contoh jawaban bahasa Jepang yang natural sesuai level kandidat.
+
+WAJIB balas HANYA dalam format JSON murni:
+{
+  "tips_id": "tips singkat 1-2 kalimat cara menjawab pertanyaan ini",
+  "samples": [
+    {"jp": "contoh jawaban 1 (Kanji/Kana)", "romaji": "romaji", "arti": "arti Bahasa Indonesia"},
+    {"jp": "contoh jawaban 2 (Kanji/Kana)", "romaji": "romaji", "arti": "arti Bahasa Indonesia"}
+  ]
+}
+PROMPT;
+
+        $userPrompt = "Posisi: {$targetJob}\nLevel Bahasa: {$level}\nRingkasan CV:\n{$cvSummary}\n\nPertanyaan Pewawancara:\n{$questionJp}";
+        $result = $this->requestGemini($systemPrompt, [
+            ['role' => 'user', 'parts' => [['text' => $userPrompt]]],
+        ], 0.45, 700);
+
+        if ($result['ok']) {
+            $decoded = $this->decodeJsonObject($result['text']);
+            if ($decoded !== null && !empty($decoded['samples']) && \is_array($decoded['samples'])) {
+                return [
+                    'source'  => 'gemini',
+                    'tips_id' => trim((string) ($decoded['tips_id'] ?? '')),
+                    'samples' => array_slice($decoded['samples'], 0, 3),
+                ];
+            }
+        }
+
+        return [
+            'source'  => 'local',
+            'tips_id' => "Jawab dengan pola sopan (Desu/Masu), sebutkan alasan spesifik terkait {$targetJob}, dan tunjukkan kesiapan belajar serta disiplin.",
+            'samples' => [
+                [
+                    'jp'     => "私は{$targetJob}の仕事に強い興味があり、安全とルールを守って一生懸命頑張りたいです。",
+                    'romaji' => "Watashi wa {$targetJob} no shigoto ni tsuyoi kyoumi ga ari, anzen to ruuru o mamotte isshoukenmei ganbaritai desu.",
+                    'arti'   => "Saya sangat tertarik dengan pekerjaan {$targetJob}, dan ingin bekerja keras sambil mematuhi keselamatan serta aturan.",
+                ],
+                [
+                    'jp'     => 'これまでの経験を活かして、チームと協力しながら成長したいと思っています。',
+                    'romaji' => 'Kore made no keiken o ikashite, chiimu to kyouryoku shinagara seichou shitai to omotte imasu.',
+                    'arti'   => 'Dengan memanfaatkan pengalaman saya selama ini, saya ingin berkembang sambil bekerja sama dengan tim.',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Buat 3-4 soal latihan orisinal sesuai buku & bab Minna no Nihongo.
+     *
+     * @return array{source:string, chapter_focus:string, exercises:list<array<string, mixed>>}
+     */
+    public function generateCurriculumExercises(string $bookTitle, string $jlptLevel, int $chapter): array
+    {
+        $systemPrompt = <<<'PROMPT'
+Kamu adalah Sensei AI Nihongo Step, guru bahasa Jepang untuk pelajar Indonesia yang sedang mengikuti kurikulum buku Minna no Nihongo.
+Buatlah 4 soal latihan BARU dan ORISINAL (JANGAN menyalin soal atau teks asli buku berhak cipta) yang menguji tata bahasa dan kosakata sesuai level buku & nomor bab tersebut.
+Kombinasikan tipe soal: pilihan ganda ("mcq") dan isian/terjemahan ("input").
+
+WAJIB balas HANYA dalam format JSON murni:
+{
+  "chapter_focus": "ringkasan 1 kalimat fokus tata bahasa bab tersebut",
+  "exercises": [
+    {
+      "id": 1,
+      "type": "mcq",
+      "prompt_id": "pertanyaan atau kalimat rumpang (sertakan kana/kanji & romaji bila perlu)",
+      "options": ["opsi A", "opsi B", "opsi C", "opsi D"],
+      "answer": "opsi yang benar persis sama dengan salah satu options",
+      "explanation_id": "penjelasan singkat Bahasa Indonesia"
+    },
+    {
+      "id": 2,
+      "type": "input",
+      "prompt_id": "Terjemahkan ke bahasa Jepang atau lengkapi bentuk kata kerja...",
+      "options": [],
+      "answer": "jawaban Jepang yang benar",
+      "romaji": "romaji jawaban",
+      "explanation_id": "penjelasan singkat Bahasa Indonesia"
+    }
+  ]
+}
+PROMPT;
+
+        $userPrompt = "Buku: {$bookTitle} ({$jlptLevel})\nBab: {$chapter}\nBuat 4 soal latihan orisinal (2 mcq, 2 input) beserta kunci jawaban & penjelasan.";
+        $result = $this->requestGemini($systemPrompt, [
+            ['role' => 'user', 'parts' => [['text' => $userPrompt]]],
+        ], 0.45, 1200);
+
+        if ($result['ok']) {
+            $decoded = $this->decodeJsonObject($result['text']);
+            if ($decoded !== null && !empty($decoded['exercises']) && \is_array($decoded['exercises'])) {
+                return [
+                    'source'        => 'gemini',
+                    'chapter_focus' => trim((string) ($decoded['chapter_focus'] ?? "Latihan {$bookTitle} Bab {$chapter}")),
+                    'exercises'     => array_slice($decoded['exercises'], 0, 5),
+                ];
+            }
+        }
+
+        return [
+            'source'        => 'local',
+            'chapter_focus' => "Latihan pola kalimat & partikel untuk {$bookTitle} Bab {$chapter} ({$jlptLevel}).",
+            'exercises'     => [
+                [
+                    'id'             => 1,
+                    'type'           => 'mcq',
+                    'prompt_id'      => 'Pilih partikel yang tepat: 毎朝、パン（　）食べます。',
+                    'options'        => ['を', 'に', 'で', 'へ'],
+                    'answer'         => 'を',
+                    'explanation_id' => 'Partikel を (o) menandai objek langsung dari kata kerja transitif 食べます (makan).',
+                ],
+                [
+                    'id'             => 2,
+                    'type'           => 'mcq',
+                    'prompt_id'      => 'Pilih bentuk permintaan sopan yang benar untuk kata kerja 開けます (membuka):',
+                    'options'        => ['開けてください', '開けてください', '開けますください', '開けください'],
+                    'answer'         => '開けてください',
+                    'explanation_id' => 'Pola permintaan sopan memakai bentuk -te + ください (akete kudasai = tolong buka).',
+                ],
+                [
+                    'id'             => 3,
+                    'type'           => 'input',
+                    'prompt_id'      => 'Terjemahkan ke bahasa Jepang: "Tolong tulis nama di sini."',
+                    'options'        => [],
+                    'answer'         => 'ここに名前を書いてください。',
+                    'romaji'         => 'Koko ni namae o kaite kudasai.',
+                    'explanation_id' => 'Gunakan partikel に untuk tempat menaruh/menulis (ここに) dan bentuk-te 書いてください.',
+                ],
+                [
+                    'id'             => 4,
+                    'type'           => 'input',
+                    'prompt_id'      => 'Terjemahkan ke bahasa Jepang: "Saya belajar bahasa Jepang setiap hari."',
+                    'options'        => [],
+                    'answer'         => '毎日日本語を勉強します。',
+                    'romaji'         => 'Mainichi nihongo o benkyou shimasu.',
+                    'explanation_id' => 'Kata keterangan waktu 毎日 diletakkan di awal kalimat, diikuti objek 日本語を.',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Koreksi jawaban/kalimat latihan kurikulum pengguna.
+     *
+     * @return array{source:string, status:string, corrected_jp:string, reading:string, romaji:string, explanation_id:string, examples:list<array{jp:string, romaji:string, arti:string}>}
+     */
+    public function checkCurriculumAnswer(string $bookTitle, string $jlptLevel, int $chapter, string $userAnswer): array
+    {
+        $clean = trim($userAnswer);
+        $systemPrompt = <<<'PROMPT'
+Kamu adalah Sensei AI Nihongo Step, pengoreksi latihan bahasa Jepang untuk pelajar Indonesia mengikuti kurikulum Minna no Nihongo.
+Tugasmu mengoreksi kalimat/jawaban pengguna sesuai level buku & bab tersebut.
+
+WAJIB balas HANYA dalam format JSON murni:
+{
+  "status": "Benar" atau "Hampir Tepat" atau "Perlu Perbaikan",
+  "corrected_jp": "kalimat bahasa Jepang yang sudah benar/natural",
+  "reading": "cara baca hiragana/kana lengkap",
+  "romaji": "transkripsi romaji",
+  "explanation_id": "penjelasan singkat tata bahasa, partikel, atau konjugasi dalam Bahasa Indonesia",
+  "examples": [
+    {"jp": "contoh kalimat 1", "romaji": "romaji 1", "arti": "arti Indonesia 1"},
+    {"jp": "contoh kalimat 2", "romaji": "romaji 2", "arti": "arti Indonesia 2"}
+  ]
+}
+PROMPT;
+
+        $userPrompt = "Buku: {$bookTitle} ({$jlptLevel})\nBab: {$chapter}\nJawaban/Kalimat Pengguna:\n{$clean}";
+        $result = $this->requestGemini($systemPrompt, [
+            ['role' => 'user', 'parts' => [['text' => $userPrompt]]],
+        ], 0.35, 950);
+
+        if ($result['ok']) {
+            $decoded = $this->decodeJsonObject($result['text']);
+            if ($decoded !== null && !empty($decoded['corrected_jp'])) {
+                return [
+                    'source'         => 'gemini',
+                    'status'         => trim((string) ($decoded['status'] ?? 'Hampir Tepat')),
+                    'corrected_jp'   => trim((string) $decoded['corrected_jp']),
+                    'reading'        => trim((string) ($decoded['reading'] ?? '')),
+                    'romaji'         => trim((string) ($decoded['romaji'] ?? '')),
+                    'explanation_id' => trim((string) ($decoded['explanation_id'] ?? '')),
+                    'examples'       => is_array($decoded['examples'] ?? null) ? array_slice($decoded['examples'], 0, 2) : [],
+                ];
+            }
+        }
+
+        return [
+            'source'         => 'local',
+            'status'         => 'Hampir Tepat',
+            'corrected_jp'   => $clean,
+            'reading'        => $clean,
+            'romaji'         => '',
+            'explanation_id' => "Kalimat Anda untuk {$bookTitle} Bab {$chapter} sudah dicatat. Pastikan subjek, partikel (は/を/に/で), dan akhiran bentuk sopan (-ます/-です) sesuai konteks kalimat.",
+            'examples'       => [
+                ['jp' => '窓を開けてください。', 'romaji' => 'Mado o akete kudasai.', 'arti' => 'Tolong buka jendelanya.'],
+                ['jp' => '明日、友達と映画を見ます。', 'romaji' => 'Ashita, tomodachi to eiga o mimasu.', 'arti' => 'Besok saya menonton film bersama teman.'],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decodeJsonObject(string $rawText): ?array
+    {
+        $clean = trim($rawText);
+        if (preg_match('/```(?:json)?\s*([\s\S]*?)```/i', $clean, $m) === 1) {
+            $clean = trim($m[1]);
+        }
+        $decoded = json_decode($clean, true);
+        if (\is_array($decoded)) {
+            return $decoded;
+        }
+        if (preg_match('/\{[\s\S]*\}/', $clean, $m2) === 1) {
+            $decoded = json_decode($m2[0], true);
+            if (\is_array($decoded)) {
+                return $decoded;
+            }
+        }
+        return null;
+    }
 }

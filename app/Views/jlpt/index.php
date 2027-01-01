@@ -3,20 +3,12 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pusat Persiapan JLPT <?= esc($level) ?> — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'jlpt', 'glyph' => '試']) ?>
 
 <main class="shell module-page">
-    <?php if (($_GET['submit_terputus'] ?? '') === '1'): ?>
-        <section class="jlpt-rules-banner" role="alert" style="margin-bottom:16px;border-color:#C84337;">
-            <div>
-                <strong>Pengiriman ujian terputus di tengah jalan.</strong>
-                <p style="margin:6px 0 0;">Server hosting mengubah pengiriman jawaban menjadi permintaan biasa sehingga jawaban tidak sampai dan tidak dinilai. Silakan mulai lagi ujiannya; bila terulang, coba refresh halaman ini dulu sebelum memulai agar pemeriksaan hosting selesai.</p>
-            </div>
-        </section>
-    <?php endif; ?>
     <section class="page-heading">
         <div>
             <p class="eyebrow">Japanese-Language Proficiency Test</p>

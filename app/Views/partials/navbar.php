@@ -2,7 +2,7 @@
 $active = $active ?? '';
 $glyph = $glyph ?? 'あ';
 $isHuruf = in_array($active, ['hiragana', 'katakana', 'kanji'], true);
-$isBelajar = in_array($active, ['hiragana', 'katakana', 'kanji', 'kosakata', 'latihan-menulis', 'latihan-membaca', 'latihan-berbicara', 'latihan-membaca-berbicara', 'dokkai', 'partikel', 'mistake-vault'], true);
+$isBelajar = in_array($active, ['hiragana', 'katakana', 'kanji', 'kosakata', 'latihan-menulis', 'latihan-membaca', 'latihan-berbicara', 'latihan-membaca-berbicara', 'dokkai', 'partikel', 'mistake-vault', 'rekomendasi-buku', 'latihan-kurikulum'], true);
 $isUjian = in_array($active, ['jlpt', 'ssw', 'kaiwa', 'analyzer'], true);
 $isKarier = in_array($active, ['rirekisho', 'persiapan', 'loker'], true);
 
@@ -66,6 +66,8 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                     <a class="<?= $active === 'latihan-berbicara' ? 'active' : '' ?>" href="<?= site_url('latihan-berbicara') ?>">Latihan Berbicara</a>
                     <a class="<?= $active === 'dokkai' ? 'active' : '' ?>" href="<?= site_url('dokkai') ?>">Dokkai (Bacaan)</a>
                     <a class="<?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>">Partikel</a>
+                    <a class="<?= $active === 'rekomendasi-buku' ? 'active' : '' ?>" href="<?= site_url('rekomendasi-buku') ?>">Rekomendasi Buku</a>
+                    <a class="<?= $active === 'latihan-kurikulum' ? 'active' : '' ?>" href="<?= site_url('latihan-kurikulum') ?>">Latihan Kurikulum AI</a>
                     <a class="<?= $active === 'mistake-vault' ? 'active' : '' ?>" href="<?= site_url('mistake-vault') ?>">Mistake Vault</a>
                 </div>
             </div>
@@ -96,8 +98,13 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
             <a class="<?= $active === 'tutor' ? 'active' : '' ?>" href="<?= site_url('tutor') ?>">Sensei AI</a>
         </nav>
 
-        <!-- KANAN DESKTOP: 1 TOMBOL DROPDOWN AKUN & PENGATURAN -->
+        <!-- KANAN DESKTOP: PENCARIAN CEPAT & DROPDOWN AKUN -->
         <div class="nav-right-desktop">
+            <button type="button" class="nav-search-trigger" id="globalSearchTriggerDesktop" aria-label="Pencarian Cepat (Ctrl+K)">
+                <?= ui_icon('search', 15) ?>
+                <span>Cari...</span>
+                <kbd class="nav-search-kbd">Ctrl+K</kbd>
+            </button>
             <div class="account-dropdown" id="accountDropdown">
                 <button type="button" class="account-trigger" id="accountTriggerBtn" aria-haspopup="true" aria-expanded="false">
                     <?php if ($userId > 0): ?>
@@ -129,6 +136,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
                         </div>
                         <div class="account-menu-links">
                             <a href="<?= site_url('profil') ?>" class="account-menu-link"><?= ui_icon('pencil', 15) ?><span>Edit Profil &amp; Statistik</span></a>
+                            <a href="<?= site_url('raport') ?>" class="account-menu-link"><?= ui_icon('bar-chart', 15) ?><span>Raport Belajar (AI)</span></a>
                             <a href="<?= site_url('mistake-vault') ?>" class="account-menu-link"><?= ui_icon('shield-alert', 15) ?><span>Mistake Vault</span></a>
                         </div>
                     <?php else: ?>
@@ -172,11 +180,14 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
 
         <!-- KANAN MOBILE (<= 768px) -->
         <div class="mobile-top-status">
+            <button type="button" class="mobile-search-btn" id="globalSearchTriggerMobile" aria-label="Pencarian Cepat">
+                <?= ui_icon('search', 17) ?>
+            </button>
             <span class="mobile-stat-chip" title="Daily Streak"><?= ui_icon('flame', 14) ?><span><?= esc($streakDays) ?></span></span>
             <?php if ($userId > 0): ?>
                 <a class="mobile-profile-btn" href="<?= site_url('profil') ?>" aria-label="Edit Profil">
                     <?php if ($userAvatar !== ''): ?>
-                        <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" width="36" height="36" style="width:36px;height:36px;max-width:36px;max-height:36px;object-fit:cover;border-radius:10px;display:block;">
+                        <img src="<?= base_url($userAvatar) ?>" alt="<?= esc($userName) ?>" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
                     <?php else: ?>
                         <?= esc($userInitial) ?>
                     <?php endif; ?>
@@ -232,6 +243,8 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
             <a class="sheet-tile <?= $active === 'latihan-membaca' ? 'active' : '' ?>" href="<?= site_url('latihan-membaca') ?>"><span><?= ui_icon('book-open', 22) ?></span><small>Membaca</small></a>
             <a class="sheet-tile <?= $active === 'latihan-berbicara' ? 'active' : '' ?>" href="<?= site_url('latihan-berbicara') ?>"><span><?= ui_icon('mic', 22) ?></span><small>Berbicara</small></a>
             <a class="sheet-tile <?= $active === 'dokkai' ? 'active' : '' ?>" href="<?= site_url('dokkai') ?>"><span>読</span><small>Dokkai</small></a>
+            <a class="sheet-tile <?= $active === 'rekomendasi-buku' ? 'active' : '' ?>" href="<?= site_url('rekomendasi-buku') ?>"><span><?= ui_icon('library', 22) ?></span><small>Buku</small></a>
+            <a class="sheet-tile <?= $active === 'latihan-kurikulum' ? 'active' : '' ?>" href="<?= site_url('latihan-kurikulum') ?>"><span><?= ui_icon('book-open', 22) ?></span><small>Kurikulum</small></a>
             <a class="sheet-tile <?= $active === 'partikel' ? 'active' : '' ?>" href="<?= site_url('partikel') ?>"><span>は</span><small>Partikel</small></a>
             <a class="sheet-tile <?= $active === 'mistake-vault' ? 'active' : '' ?>" href="<?= site_url('mistake-vault') ?>"><span>復</span><small>Mistake Vault</small></a>
             <a class="sheet-tile <?= $active === 'ssw' ? 'active' : '' ?>" href="<?= site_url('ssw') ?>"><span>技</span><small>SSW / JFT</small></a>
@@ -243,6 +256,7 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
             <a class="sheet-tile <?= $active === 'loker' ? 'active' : '' ?>" href="<?= site_url('loker') ?>"><span><?= ui_icon('briefcase', 22) ?></span><small>Loker</small></a>
             <?php if ($userId > 0): ?>
                 <a class="sheet-tile <?= $active === 'profil' ? 'active' : '' ?>" href="<?= site_url('profil') ?>"><span><?= ui_icon('pencil', 22) ?></span><small>Edit Profil</small></a>
+                <a class="sheet-tile <?= $active === 'raport' ? 'active' : '' ?>" href="<?= site_url('raport') ?>"><span><?= ui_icon('bar-chart', 22) ?></span><small>Raport</small></a>
                 <a class="sheet-tile" href="<?= site_url('logout') ?>"><span><?= ui_icon('log-out', 22) ?></span><small>Keluar</small></a>
             <?php else: ?>
                 <a class="sheet-tile <?= $active === 'login' ? 'active' : '' ?>" href="<?= site_url('login') ?>"><span><?= ui_icon('key-round', 22) ?></span><small>Masuk</small></a>
@@ -273,9 +287,40 @@ $userInitial = $userName !== '' ? mb_strtoupper(mb_substr($userName, 0, 1)) : 'U
     <?= view('partials/ai_tutor_widget', ['active' => $active]) ?>
 <?php endif; ?>
 
-<script src="<?= base_url('assets/js/ui-icons.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/ui-icons.js') ?: '20261230' ?>"></script>
-<script src="<?= base_url('assets/js/tts-audio.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20261230' ?>"></script>
-<script src="<?= base_url('assets/js/user-notes.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/user-notes.js') ?: '20261230' ?>"></script>
+<script src="<?= base_url('assets/js/ui-icons.js')?v=<?= @filemtime(FCPATH . 'assets/js/ui-icons.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/tts-audio.js')?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/user-notes.js')?v=<?= @filemtime(FCPATH . 'assets/js/user-notes.js') ?: '20270101' ?> ?>"></script>
+<!-- GLOBAL SEARCH COMMAND PALETTE (Ctrl+K / Cmd+K) -->
+<div class="global-search-backdrop" id="globalSearchBackdrop" hidden>
+    <div class="global-search-modal" role="dialog" aria-modal="true" aria-label="Pencarian Cepat Nihongo Step">
+        <div class="global-search-input-row">
+            <?= ui_icon('search', 18) ?>
+            <input type="search"
+                   id="globalSearchInput"
+                   class="global-search-input"
+                   autocomplete="off"
+                   spellcheck="false"
+                   placeholder="Cari kanji, kosakata, partikel, dokkai, atau halaman fitur...">
+            <button type="button" class="global-search-esc" id="globalSearchCloseBtn" aria-label="Tutup pencarian">Esc</button>
+        </div>
+
+        <div id="globalSearchResults" class="global-search-results" role="listbox" aria-label="Hasil pencarian"></div>
+
+        <div class="global-search-footer">
+            <span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> navigasi</span>
+            <span><kbd>Enter</kbd> buka</span>
+            <span><kbd>Esc</kbd> tutup</span>
+        </div>
+    </div>
+</div>
+<script>
+window.NIHONGO_GLOBAL_SEARCH_CONFIG = {
+    searchUrl: <?= json_encode(site_url('api/search')) ?>,
+    tutorUrl: <?= json_encode(site_url('tutor')) ?>
+};
+</script>
+<script src="<?= base_url('assets/js/global-search.js')?v=<?= @filemtime(FCPATH . 'assets/js/global-search.js') ?: '20270101' ?> ?>" defer></script>
+
 <script>
 (function () {
     // 1. Mobile Bottom Sheet Drawer

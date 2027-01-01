@@ -139,6 +139,14 @@
         if (srsStatusEl) srsStatusEl.textContent = '';
         if (speechResultEl) speechResultEl.hidden = true;
 
+        if (cfg.tutorUrl) {
+            const prompt = `Tolong jelaskan tata bahasa, partikel, dan tips pelafalan untuk kalimat/kata berikut (${item.level || 'N5'}): "${item.target}" (${item.reading || ''}) — "${item.arti || ''}".`;
+            const aiHref = `${cfg.tutorUrl}?q=${encodeURIComponent(prompt)}`;
+            document.querySelectorAll('.rs-ask-ai-link').forEach((lnk) => {
+                lnk.setAttribute('href', aiHref);
+            });
+        }
+
         renderTargetDisplay(item);
     }
 

@@ -37,8 +37,9 @@ class AiTutorController extends BaseController
         }
 
         return view('ai_tutor/index', [
-            'history'     => $history,
-            'pageContext' => $context,
+            'history'      => $history,
+            'pageContext'  => $context,
+            'prefillQuery' => mb_substr(trim((string) ($this->request->getGet('q') ?? '')), 0, 500, 'UTF-8'),
         ]);
     }
 

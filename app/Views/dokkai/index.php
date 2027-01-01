@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mini-Reading Dokkai &amp; Kamus Tap — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'dokkai', 'glyph' => '読']) ?>
@@ -12,9 +12,9 @@
 <main class="shell module-page">
     <section class="page-heading">
         <div>
-            <p class="eyebrow">Mini-Reading · Tap-to-Translate</p>
-            <h1>Dokkai Pendek (N5–N3)</h1>
-            <p>Ketuk kosakata yang digarisbawahi untuk melihat arti, cara baca, audio pelafalan, dan simpan ke SRS Anda.</p>
+            <p class="eyebrow">Mini-Reading &bull; Tap-to-Translate</p>
+            <h1>Dokkai Pendek (N5–N1)</h1>
+            <p>Ketuk kosakata yang digarisbawahi untuk melihat arti, cara baca, audio pelafalan, kerjakan kuis pemahaman, atau bedah bacaan bersama Sensei AI.</p>
         </div>
         <label class="vocab-toggle" style="flex-shrink:0;">
             <input type="checkbox" id="dokkaiFuriganaToggle" checked>
@@ -24,7 +24,7 @@
 
     <div class="level-filter-row" aria-label="Filter Level Dokkai">
         <span class="level-label">Level:</span>
-        <?php foreach (['ALL' => 'Semua', 'N5' => 'JLPT N5', 'N4' => 'JLPT N4', 'N3' => 'JLPT N3'] as $lvlKey => $lvlLabel): ?>
+        <?php foreach (['ALL' => 'Semua', 'N5' => 'JLPT N5', 'N4' => 'JLPT N4', 'N3' => 'JLPT N3', 'N2' => 'JLPT N2', 'N1' => 'JLPT N1'] as $lvlKey => $lvlLabel): ?>
             <a class="level-pill <?= $activeLevel === $lvlKey ? 'active' : '' ?>" href="<?= site_url('dokkai' . ($lvlKey === 'ALL' ? '' : '?level=' . $lvlKey)) ?>">
                 <?= esc($lvlLabel) ?>
             </a>
@@ -53,6 +53,9 @@
                             <button type="button" class="button secondary dokkai-read-btn" data-rate="0.75" data-text="<?= esc($fullPassageText) ?>" style="min-height:36px; padding:6px 12px; font-size:.82rem;">
                                 <?= ui_icon('gauge', 15) ?><span>Audio Pelan (0.75x)</span>
                             </button>
+                            <a class="button secondary" href="<?= site_url('tutor?q=' . rawurlencode('Tolong bedah tata bahasa, partikel, dan kosakata sulit dari bacaan Dokkai "' . $r['title_jp'] . '" (' . $r['level_jlpt'] . '): ' . mb_substr($fullPassageText, 0, 500, 'UTF-8'))) ?>" style="min-height:36px; padding:6px 12px; font-size:.82rem;">
+                                <?= ui_icon('bot', 15) ?><span>Bedah Bacaan dengan Sensei AI</span>
+                            </a>
                         </div>
                     </div>
                     <h2 style="margin:4px 0 2px; font-size:1.3rem;"><?= esc($r['title_jp']) ?></h2>
@@ -93,6 +96,25 @@
                             </p>
                         <?php endforeach; ?>
                     </div>
+
+                    <?php if (!empty($r['questions'])): ?>
+                        <div class="dokkai-quiz-box" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line); display:grid; gap:12px;">
+                            <strong style="font-size:.95rem;">Soal Pemahaman Singkat</strong>
+                            <?php foreach ($r['questions'] as $qIdx => $q): ?>
+                                <div class="dokkai-q-item" data-answer="<?= esc((string) ($q['answer'] ?? '')) ?>">
+                                    <p style="margin:0 0 8px; font-weight:700; font-size:.92rem;"><?= ($qIdx + 1) . '. ' . esc((string) ($q['q'] ?? '')) ?></p>
+                                    <div class="quiz-options" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px;">
+                                        <?php foreach ((array) ($q['options'] ?? []) as $opt): ?>
+                                            <button type="button" class="quiz-option dokkai-q-opt" data-choice="<?= esc((string) $opt) ?>">
+                                                <?= esc((string) $opt) ?>
+                                            </button>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <div class="quiz-feedback dokkai-q-fb" hidden style="margin-top:8px;"></div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </article>
             <?php endforeach; ?>
         </div>
@@ -244,6 +266,28 @@
         .catch(() => {
             msgEl.textContent = 'Gagal terhubung ke server, coba lagi nanti.';
             saveBtn.disabled = false;
+        });
+    });
+
+    document.querySelectorAll('.dokkai-q-opt').forEach((optBtn) => {
+        optBtn.addEventListener('click', () => {
+            const qBox = optBtn.closest('.dokkai-q-item');
+            if (!qBox) return;
+            const correct = (qBox.dataset.answer || '').trim();
+            const chosen = (optBtn.dataset.choice || '').trim();
+            const fb = qBox.querySelector('.dokkai-q-fb');
+            qBox.querySelectorAll('.dokkai-q-opt').forEach((b) => {
+                b.classList.remove('correct', 'wrong');
+                if ((b.dataset.choice || '').trim() === correct) b.classList.add('correct');
+            });
+            if (chosen !== correct) optBtn.classList.add('wrong');
+            if (fb) {
+                fb.hidden = false;
+                fb.className = `quiz-feedback dokkai-q-fb ${chosen === correct ? 'correct' : 'wrong'}`;
+                fb.textContent = chosen === correct
+                    ? 'Tepat! Jawabanmu sesuai dengan isi bacaan.'
+                    : `Kurang tepat. Jawaban yang benar: "${correct}".`;
+            }
         });
     });
 }());

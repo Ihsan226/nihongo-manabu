@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sensei AI — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body class="tutor-full-body">
 <?= view('partials/navbar', ['active' => 'tutor', 'glyph' => '先']) ?>
@@ -76,12 +76,12 @@
                 <button type="button" class="ai-attach-btn" data-ai-attach-btn title="Lampirkan gambar atau ambil foto (JPG/PNG/WEBP, maks 4MB)" aria-label="Lampirkan gambar">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                 </button>
-                <textarea id="aiTutorFullInput" name="message" rows="1" maxlength="2000" placeholder="Tulis pertanyaan, paste gambar (Ctrl+V), atau seret gambar ke sini..."></textarea>
+                <textarea id="aiTutorFullInput" name="message" rows="1" maxlength="2000" placeholder="Tulis pertanyaan, paste gambar (Ctrl+V), atau seret gambar ke sini..."><?= esc($prefillQuery ?? '') ?></textarea>
                 <button class="button primary ai-send-btn" type="submit" aria-label="Kirim pertanyaan">Kirim</button>
             </div>
         </form>
     </section>
 </main>
-<script src="<?= base_url('assets/js/ai-tutor.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/ai-tutor.js') ?: '20261230' ?>" defer></script>
+<script src="<?= base_url('assets/js/ai-tutor.js')?v=<?= @filemtime(FCPATH . 'assets/js/ai-tutor.js') ?: '20270101' ?> ?>" defer></script>
 </body>
 </html>

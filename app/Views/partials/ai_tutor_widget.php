@@ -82,4 +82,4 @@ $quickPrompts = match ($active) {
         <span>Sensei AI</span>
     </button>
 </aside>
-<script src="<?= base_url('assets/js/ai-tutor.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/ai-tutor.js') ?: '20261230' ?>" defer></script>
+<script src="<?= base_url('assets/js/ai-tutor.js')?v=<?= @filemtime(FCPATH . 'assets/js/ai-tutor.js') ?: '20270101' ?> ?>" defer></script>

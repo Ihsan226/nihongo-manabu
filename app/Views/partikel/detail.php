@@ -25,7 +25,7 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $particleEsc ?> (<?= esc($item['romaji']) ?>) — Partikel</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'partikel', 'glyph' => $item['partikel']]) ?>
@@ -37,9 +37,14 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
         <header class="particle-hero-header">
             <span class="particle-letter large<?= $particleLength > 3 ? ' is-long' : '' ?>"><?= $particleEsc ?></span>
             <div>
-                <div class="particle-meta-row">
-                    <span class="badge-category"><?= esc($item['kategori'] ?: 'Partikel Dasar JLPT N5') ?></span>
-                    <span class="romaji-pill">Romaji: <strong><?= esc($item['romaji']) ?></strong></span>
+                <div class="particle-meta-row" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                        <span class="badge-category"><?= esc($item['kategori'] ?: 'Partikel Dasar JLPT N5') ?></span>
+                        <span class="romaji-pill">Romaji: <strong><?= esc($item['romaji']) ?></strong></span>
+                    </div>
+                    <a class="button secondary prep-mini-btn" href="<?= site_url('tutor?q=' . rawurlencode('Buatkan 3 soal latihan khusus partikel "' . $item['partikel'] . '" (' . $item['romaji'] . ') lengkap dengan pilihan ganda, kunci jawaban, dan penjelasannya.')) ?>">
+                        <?= ui_icon('bot', 15) ?><span>Latihan &amp; Tanya Sensei AI</span>
+                    </a>
                 </div>
                 <h1><?= esc($item['fungsi']) ?></h1>
                 <?php if (!empty($item['cara_baca'])): ?>
@@ -93,7 +98,7 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
                     <div class="sentence-example">
                         <div class="vocab-head" style="justify-content:space-between;">
                             <strong class="jp-sentence"><?= $highlightedJp ?></strong>
-                            <button type="button" class="button secondary speech-btn partikel-speech-btn" data-target="<?= esc($example['jepang'] ?? '') ?>" style="min-height:32px; padding:4px 10px; font-size:.8rem;">🎤 Latih Ucap</button>
+                            <button type="button" class="button secondary speech-btn partikel-speech-btn" data-target="<?= esc($example['jepang'] ?? '') ?>" style="min-height:32px; padding:4px 10px; font-size:.8rem;"><?= ui_icon('mic', 14) ?><span>Latih Ucap</span></button>
                         </div>
                         <span class="rm-sentence"><?= $highlightedRm ?></span>
                         <p class="id-sentence"><?= esc($example['arti'] ?? '') ?></p>
@@ -167,8 +172,8 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
                 <div class="mistake-list">
                     <?php foreach ($kesalahan as $err): ?>
                         <div class="mistake-card">
-                            <div class="mistake-bad"><strong>❌ Salah:</strong> <?= esc($err['salah'] ?? '') ?></div>
-                            <div class="mistake-good"><strong>✅ Benar:</strong> <?= esc($err['benar'] ?? '') ?></div>
+                            <div class="mistake-bad"><strong style="display:inline-flex; align-items:center; gap:5px;"><?= ui_icon('x', 14) ?> Salah:</strong> <?= esc($err['salah'] ?? '') ?></div>
+                            <div class="mistake-good"><strong style="display:inline-flex; align-items:center; gap:5px;"><?= ui_icon('check', 14) ?> Benar:</strong> <?= esc($err['benar'] ?? '') ?></div>
                             <p class="mistake-reason"><?= esc($err['alasan'] ?? '') ?></p>
                         </div>
                     <?php endforeach; ?>
@@ -207,8 +212,8 @@ $highlightRomaji = static function (string $text) use ($romajiToken): string {
     </article>
 </main>
 
-<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20261230' ?>"></script>
-<script src="<?= base_url('assets/js/modules.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20261230' ?>"></script>
+<script src="<?= base_url('assets/js/speech-checker.js')?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/modules.js')?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20270101' ?> ?>"></script>
 <script>
 if (window.NihongoNotes) {
     window.NihongoNotes.mount(document.getElementById('partikelNotesMount'), {

@@ -92,6 +92,12 @@
 
             kanjiSrsButtons.forEach((b) => { b.disabled = false; });
             renderKanjiSrsStatus(String(cell.dataset.id));
+            const kanjiAskAiBtn = document.getElementById('kanjiAskAiBtn');
+            if (kanjiAskAiBtn) {
+                const base = kanjiAskAiBtn.getAttribute('href').split('?')[0];
+                const q = `Jelaskan kanji ${cell.dataset.karakter || ''} (${cell.dataset.arti || ''}) beserta contoh kalimat tambahan dan kanji yang mirip.`;
+                kanjiAskAiBtn.href = `${base}?q=${encodeURIComponent(q)}`;
+            }
             if (kanjiDrawPad) kanjiDrawPad.setCharacter(cell.dataset.karakter || '');
             const kanjiNotesEl = document.getElementById('kanjiNotesMount');
             if (kanjiNotesEl && window.NihongoNotes) {
@@ -355,6 +361,12 @@
                 vmSpeechBtn.onclick = () => {
                     window.NihongoSpeechChecker?.check(word, vmSpeechResult, vmSpeechBtn, hira);
                 };
+            }
+            const vmAskAiBtn = document.getElementById('vmAskAiBtn');
+            if (vmAskAiBtn) {
+                const base = vmAskAiBtn.getAttribute('href').split('?')[0];
+                const q = `Jelaskan nuansa pemakaian kosakata "${word}" (${hira}, arti: ${arti}) dalam kalimat bahasa Jepang sehari-hari maupun kerja.`;
+                vmAskAiBtn.href = `${base}?q=${encodeURIComponent(q)}`;
             }
             const vmNotesEl = document.getElementById('vmNotesMount');
             if (vmNotesEl && window.NihongoNotes) {
@@ -898,4 +910,26 @@
             window.NihongoSpeechChecker?.check(btn.dataset.target || '', box, btn);
         });
     });
+
+    // === PAGINASI / LOAD MORE KANJI & KOSAKATA ===
+    const setupPagedReveal = (btnId, wrapId, selector, batchSize, labelWord) => {
+        const btn = document.getElementById(btnId);
+        const wrap = document.getElementById(wrapId);
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+            const hiddenItems = Array.from(document.querySelectorAll(`${selector}[data-paged-hidden="1"]`));
+            hiddenItems.slice(0, batchSize).forEach((el) => {
+                el.removeAttribute('data-paged-hidden');
+                el.hidden = false;
+            });
+            const remaining = Math.max(0, hiddenItems.length - batchSize);
+            if (remaining === 0 && wrap) {
+                wrap.hidden = true;
+            } else {
+                btn.textContent = `Muat Lebih Banyak ${labelWord} (${remaining} tersisa)`;
+            }
+        });
+    };
+    setupPagedReveal('kanjiLoadMoreBtn', 'kanjiLoadMoreWrap', '.kanji-cell', 120, 'Kanji');
+    setupPagedReveal('vocabLoadMoreBtn', 'vocabLoadMoreWrap', '.vocab-row', 60, 'Kosakata');
 }());

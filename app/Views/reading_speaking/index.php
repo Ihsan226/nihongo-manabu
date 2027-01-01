@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Latihan Membaca &amp; Berbicara — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => $activeNav ?? 'latihan-membaca-berbicara', 'glyph' => '話']) ?>
@@ -38,10 +38,12 @@
 
     <div class="writing-toolbar">
         <div class="filter-bar writing-filter-bar" aria-label="Filter level dan kategori">
-            <button type="button" class="filter-button active" data-rs-filter="all">Semua (N5–N3)</button>
+            <button type="button" class="filter-button active" data-rs-filter="all">Semua (N5–N1)</button>
             <button type="button" class="filter-button" data-rs-filter="N5">N5</button>
             <button type="button" class="filter-button" data-rs-filter="N4">N4</button>
             <button type="button" class="filter-button" data-rs-filter="N3">N3</button>
+            <button type="button" class="filter-button" data-rs-filter="N2">N2</button>
+            <button type="button" class="filter-button" data-rs-filter="N1">N1</button>
             <button type="button" class="filter-button" data-rs-filter="ssw">Percakapan Kerja / SSW</button>
         </div>
 
@@ -113,6 +115,9 @@
                 <button type="button" class="button secondary" id="rsMarkRepeatBtn">
                     <?= ui_icon('rotate-ccw', 15) ?><span>Perlu Ulang</span>
                 </button>
+                <a class="button secondary rs-ask-ai-link" id="rsReadAskAiBtn" href="<?= site_url('tutor') ?>">
+                    <?= ui_icon('bot', 15) ?><span>Evaluasi / Tanya Sensei AI</span>
+                </a>
             </div>
             <small class="rs-srs-note" id="rsSrsStatus"></small>
         </div>
@@ -125,6 +130,9 @@
                 <button type="button" class="button primary rs-mic-btn" id="rsRecordBtn">
                     <?= ui_icon('mic', 16) ?><span>Mulai Rekam / Latih Ucap</span>
                 </button>
+                <a class="button secondary rs-ask-ai-link" id="rsSpeakAskAiBtn" href="<?= site_url('tutor') ?>">
+                    <?= ui_icon('bot', 15) ?><span>Evaluasi / Tanya Sensei AI</span>
+                </a>
                 <span class="rs-mic-hint" id="rsMicStatus">Dengarkan contoh audio, lalu tekan tombol rekam dan ucapkan dalam bahasa Jepang.</span>
             </div>
 
@@ -167,10 +175,11 @@ window.NIHONGO_READING_SPEAKING_CONFIG = {
     activeTab: <?= json_encode($activeTab) ?>,
     items: <?= json_encode($deckItems, JSON_UNESCAPED_UNICODE) ?>,
     srsReviewUrl: <?= json_encode(site_url('api/srs/review')) ?>,
+    tutorUrl: <?= json_encode(site_url('tutor')) ?>,
     csrfToken: <?= json_encode(csrf_token()) ?>,
     csrfHash: <?= json_encode(csrf_hash()) ?>
 };
 </script>
-<script src="<?= base_url('assets/js/reading-speaking.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/reading-speaking.js') ?: '20261230' ?>"></script>
+<script src="<?= base_url('assets/js/reading-speaking.js')?v=<?= @filemtime(FCPATH . 'assets/js/reading-speaking.js') ?: '20270101' ?> ?>"></script>
 </body>
 </html>

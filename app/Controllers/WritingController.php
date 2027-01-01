@@ -218,19 +218,19 @@ class WritingController extends BaseController
             $addItem($sw);
         }
 
-        // Ambil kosakata N5 & N4 dari database (jika tersedia)
+        // Ambil kosakata N5, N4 & N3 dari database (jika tersedia)
         try {
             $rows = (new VocabularyModel())
-                ->whereIn('jlpt_level', ['N5', 'N4'])
-                ->orderBy('FIELD(jlpt_level, "N5", "N4")', '', false)
+                ->whereIn('jlpt_level', ['N5', 'N4', 'N3'])
+                ->orderBy('FIELD(jlpt_level, "N5", "N4", "N3")', '', false)
                 ->orderBy('urutan', 'ASC')
-                ->findAll(80);
+                ->findAll(240);
 
             foreach ($rows as $row) {
                 $kanji = trim((string) ($row['kanji'] ?: $row['kata'] ?: ''));
                 $hira = trim((string) ($row['hiragana'] ?: $kanji));
                 $lvl = strtoupper(trim((string) ($row['jlpt_level'] ?? 'N5')));
-                if (!in_array($lvl, ['N5', 'N4'], true)) {
+                if (!in_array($lvl, ['N5', 'N4', 'N3'], true)) {
                     $lvl = 'N5';
                 }
                 $addItem([
@@ -247,7 +247,7 @@ class WritingController extends BaseController
             // Gunakan fallback bawaan bila DB belum tersedia
         }
 
-        // Tambahan kosakata N5-N4 cadangan bila DB kosong/offline
+        // Tambahan kosakata N5-N3 & Kanji Penting / SSW
         $fallbackWords = [
             ['target' => 'こんにちは', 'reading' => 'こんにちは', 'romaji' => 'konnichiwa', 'arti' => 'selamat siang / halo', 'level' => 'N5', 'kind' => 'word', 'jenis' => 'Ungkapan'],
             ['target' => 'おやすみ', 'reading' => 'おやすみ', 'romaji' => 'oyasumi', 'arti' => 'selamat tidur', 'level' => 'N5', 'kind' => 'word', 'jenis' => 'Ungkapan'],
@@ -263,6 +263,16 @@ class WritingController extends BaseController
             ['target' => '丁寧', 'reading' => 'ていねい', 'romaji' => 'teinei', 'arti' => 'sopan / teliti', 'level' => 'N4', 'kind' => 'word', 'jenis' => 'Kata Sifat-na'],
             ['target' => '経験', 'reading' => 'けいけん', 'romaji' => 'keiken', 'arti' => 'pengalaman', 'level' => 'N4', 'kind' => 'word', 'jenis' => 'Kata Benda'],
             ['target' => '頑張る', 'reading' => 'がんばる', 'romaji' => 'ganbaru', 'arti' => 'berusaha keras', 'level' => 'N4', 'kind' => 'word', 'jenis' => 'Kata Kerja'],
+            ['target' => '報告', 'reading' => 'ほうこく', 'romaji' => 'houkoku', 'arti' => 'laporan', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'Kanji Kerja'],
+            ['target' => '相談', 'reading' => 'そうだん', 'romaji' => 'soudan', 'arti' => 'konsultasi / diskusi', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'Kanji Kerja'],
+            ['target' => '清潔', 'reading' => 'せいけつ', 'romaji' => 'seiketsu', 'arti' => 'kebersihan / higienis', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'Kanji Kerja'],
+            ['target' => '責任', 'reading' => 'せきにん', 'romaji' => 'sekinin', 'arti' => 'tanggung jawab', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'Kanji Kerja'],
+            ['target' => '協力', 'reading' => 'きょうりょく', 'romaji' => 'kyouryoku', 'arti' => 'kerja sama', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'Kanji Kerja'],
+            ['target' => '介護', 'reading' => 'かいご', 'romaji' => 'kaigo', 'arti' => 'perawatan lansia', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'SSW'],
+            ['target' => '検品', 'reading' => 'けんぴん', 'romaji' => 'kenpin', 'arti' => 'inspeksi barang', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'SSW'],
+            ['target' => '衛生', 'reading' => 'えいせい', 'romaji' => 'eisei', 'arti' => 'higienis / sanitasi', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'SSW'],
+            ['target' => '改善', 'reading' => 'かいぜん', 'romaji' => 'kaizen', 'arti' => 'perbaikan berkelanjutan', 'level' => 'N3', 'kind' => 'word', 'jenis' => 'Kanji Kerja'],
+            ['target' => '挨拶', 'reading' => 'あいさつ', 'romaji' => 'aisatsu', 'arti' => 'salam / tegur sapa', 'level' => 'N4', 'kind' => 'word', 'jenis' => 'SSW'],
         ];
         foreach ($fallbackWords as $fw) {
             $addItem($fw);
@@ -346,6 +356,22 @@ class WritingController extends BaseController
                 'prompt'  => 'Ceritakan tujuanmu belajar bahasa Jepang atau bekerja di Jepang dalam 2–3 kalimat.',
                 'hints'   => ['日本の技術', '学びたいです', '一生懸命', '頑張ります', '経験を活かします'],
                 'sample'  => '私は日本で新しい技術を学びたいです。仕事では安全と礼儀を大切にして、一生懸命頑張ります。',
+            ],
+            [
+                'key'     => 'hourensou_n3',
+                'title'   => 'Pentingnya Hourensou di Tempat Kerja (報連相)',
+                'level'   => 'N3',
+                'prompt'  => 'Jelaskan pendapatmu dalam 2–3 kalimat mengenai pentingnya melapor, menghubungi, dan berkonsultasi (報連相) saat bekerja.',
+                'hints'   => ['報連相', 'ミスを防ぐ', '早めに報告します', 'チームワーク', '大切だと思います'],
+                'sample'  => '職場では報連相がとても大切だと思います。問題が起きた時は早めに報告して、チームでミスを防ぎたいです。',
+            ],
+            [
+                'key'     => 'opini_n2_n1',
+                'title'   => 'Adaptasi Budaya Kerja & Efisiensi (N2–N1)',
+                'level'   => 'N2-N1',
+                'prompt'  => 'Tulis paragraf singkat (3–4 kalimat) mengenai cara beradaptasi di lingkungan kerja multikultural dan meningkatkan efisiensi kerja.',
+                'hints'   => ['異文化理解', '業務の効率化', '互いに尊重し合う', '積極的に', '努めております'],
+                'sample'  => '異文化の職場で働く際は、互いの価値観を尊重し合うことが不可欠です。また、日々の業務の効率化を図るため、積極的に提案を行うよう努めております。',
             ],
         ];
     }

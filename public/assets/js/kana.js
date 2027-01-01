@@ -81,6 +81,90 @@
             : `Jadwal ulasan berikut: ${dateStr} (${info.interval_days} hari)`;
     }
 
+    const SIMILAR_MAP = {
+        hiragana: ['わ', 'れ', 'ね', 'さ', 'き', 'る', 'ろ', 'ぬ', 'め', 'あ', 'お', 'は', 'ほ', 'ま'],
+        katakana: ['シ', 'ツ', 'ソ', 'ン', 'ク', 'ケ', 'ア', 'マ', 'ウ', 'ワ', 'コ', 'ユ', 'ヨ'],
+    };
+
+    const kanaAskAiBtn = document.getElementById('kanaAskAiBtn');
+    const tutorBaseUrl = kanaAskAiBtn ? kanaAskAiBtn.getAttribute('href').split('?')[0] : '/tutor';
+
+    document.querySelectorAll('.kana-cell:not(.empty)').forEach((cell) => {
+        cell.addEventListener('click', () => {
+            selectedLetter = cell.dataset.letter || '';
+            if (kanaAskAiBtn && selectedLetter) {
+                const rom = cell.dataset.romaji || '';
+                const q = `Buat 3 kata latihan dengan huruf ${type} "${selectedLetter}" (${rom}) serta tips membedakannya bila mirip huruf lain.`;
+                kanaAskAiBtn.href = `${tutorBaseUrl}?q=${encodeURIComponent(q)}`;
+            }
+        });
+    });
+
+    // Mode Kuis Cepat Audio Recognition
+    const quizToggle = document.getElementById('kanaQuickQuizToggle');
+    const quizPanel = document.getElementById('kanaQuickQuizPanel');
+    const quizPlayBtn = document.getElementById('kanaQuizPlayBtn');
+    const quizOptsEl = document.getElementById('kanaQuizOptions');
+    const quizFbEl = document.getElementById('kanaQuizFeedback');
+    const quizScoreEl = document.getElementById('kanaQuizScore');
+    let quizCorrect = 0;
+    let quizTotal = 0;
+    let currentQuizTarget = null;
+
+    function loadNextKanaQuiz() {
+        const pool = Array.from(document.querySelectorAll('.kana-cell:not(.empty)')).map((c) => ({
+            letter: c.dataset.letter,
+            romaji: c.dataset.romaji,
+        }));
+        if (pool.length < 4 || !quizOptsEl) return;
+        const target = pool[Math.floor(Math.random() * pool.length)];
+        currentQuizTarget = target;
+        const choices = [target];
+        while (choices.length < 4) {
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            if (!choices.some((x) => x.letter === pick.letter)) choices.push(pick);
+        }
+        choices.sort(() => Math.random() - 0.5);
+
+        quizOptsEl.replaceChildren();
+        if (quizFbEl) quizFbEl.hidden = true;
+        choices.forEach((ch) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'quiz-option';
+            b.style.fontSize = '1.5rem';
+            b.style.textAlign = 'center';
+            b.textContent = ch.letter;
+            b.addEventListener('click', () => {
+                quizTotal++;
+                const ok = ch.letter === currentQuizTarget.letter;
+                if (ok) quizCorrect++;
+                if (quizScoreEl) quizScoreEl.textContent = `Skor: ${quizCorrect} / ${quizTotal}`;
+                if (quizFbEl) {
+                    quizFbEl.hidden = false;
+                    quizFbEl.className = `quiz-feedback ${ok ? 'correct' : 'wrong'}`;
+                    quizFbEl.textContent = ok
+                        ? `Benar! "${currentQuizTarget.letter}" dibaca "${currentQuizTarget.romaji}".`
+                        : `Kurang tepat. Huruf yang benar adalah "${currentQuizTarget.letter}" (${currentQuizTarget.romaji}).`;
+                }
+                setTimeout(loadNextKanaQuiz, 1100);
+            });
+            quizOptsEl.appendChild(b);
+        });
+        if (window.NihongoAudio) window.NihongoAudio.speak(target.letter, { rate: 0.9 });
+    }
+
+    quizToggle?.addEventListener('click', () => {
+        if (!quizPanel) return;
+        quizPanel.hidden = !quizPanel.hidden;
+        if (!quizPanel.hidden && !currentQuizTarget) loadNextKanaQuiz();
+    });
+    quizPlayBtn?.addEventListener('click', () => {
+        if (currentQuizTarget && window.NihongoAudio) {
+            window.NihongoAudio.speak(currentQuizTarget.letter, { rate: 0.9 });
+        }
+    });
+
     function selectCell(cell) {
         document.querySelectorAll('.kana-cell.selected').forEach((item) => item.classList.remove('selected'));
         cell.classList.add('selected');
@@ -160,6 +244,16 @@
                         const info = srsMap[cell.dataset.letter];
                         cell.hidden = !(info && info.is_due);
                     });
+                } else if (filter === 'similar') {
+                    const simSet = SIMILAR_MAP[type] || [];
+                    section.hidden = false;
+                    let anyVisible = false;
+                    section.querySelectorAll('.kana-cell:not(.empty)').forEach((cell) => {
+                        const show = simSet.includes(cell.dataset.letter);
+                        cell.hidden = !show;
+                        if (show) anyVisible = true;
+                    });
+                    section.hidden = !anyVisible;
                 } else {
                     section.querySelectorAll('.kana-cell:not(.empty)').forEach((cell) => { cell.hidden = false; });
                     section.hidden = filter !== 'all' && section.dataset.kategori !== filter;

@@ -9,7 +9,7 @@ $flashcardUrl = $activeCategory !== null
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kosakata — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body>
 <?= view('partials/navbar', ['active' => 'kosakata', 'glyph' => '語']) ?>
@@ -69,7 +69,7 @@ $flashcardUrl = $activeCategory !== null
     </div>
 
     <section class="vocab-list" id="vocabList" aria-label="Daftar kosakata">
-        <?php foreach ($items as $item): ?>
+        <?php foreach ($items as $vIdx => $item): ?>
             <?php
             $kanji = $item['kanji'] ?: $item['kata'];
             $hiragana = $item['hiragana'] ?: '';
@@ -86,6 +86,7 @@ $flashcardUrl = $activeCategory !== null
             ?>
             <article
                 class="vocab-row"
+                <?= $vIdx >= 60 ? 'hidden data-paged-hidden="1"' : '' ?>
                 data-id="<?= esc($item['id']) ?>"
                 data-word="<?= esc($kanji) ?>"
                 data-hiragana="<?= esc($hiragana) ?>"
@@ -143,6 +144,11 @@ $flashcardUrl = $activeCategory !== null
             </article>
         <?php endforeach; ?>
     </section>
+    <?php if (count($items) > 60): ?>
+        <div id="vocabLoadMoreWrap" style="margin-top:16px; text-align:center;">
+            <button type="button" class="button secondary" id="vocabLoadMoreBtn">Muat Lebih Banyak Kosakata (<?= count($items) - 60 ?> tersisa)</button>
+        </div>
+    <?php endif; ?>
 </main>
 
 <!-- MODAL DETAIL KOSAKATA & TABEL KONJUGASI -->
@@ -157,6 +163,9 @@ $flashcardUrl = $activeCategory !== null
             <div class="hero-actions" style="margin-top:0;">
                 <button type="button" class="audio-btn" id="vmAudioBtn" title="Dengarkan">🔊</button>
                 <button type="button" class="audio-btn speech-btn" id="vmSpeechBtn" title="Latih Pelafalan">🎤</button>
+                <a class="card-action-pill" id="vmAskAiBtn" href="<?= site_url('tutor') ?>" style="margin-top:0;">
+                    <?= ui_icon('bot', 14) ?><span>Tanya Sensei AI</span>
+                </a>
                 <button type="button" class="button secondary" id="vmCloseBtn" style="min-height:36px; padding:6px 12px;">✕</button>
             </div>
         </div>
@@ -220,8 +229,8 @@ window.vocabSrsConfig = <?= json_encode([
     'activityUrl' => site_url('api/user/activity'),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
-<script src="<?= base_url('assets/js/conjugator.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/conjugator.js') ?: '20261230' ?>"></script>
-<script src="<?= base_url('assets/js/speech-checker.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20261230' ?>"></script>
-<script src="<?= base_url('assets/js/modules.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20261230' ?>"></script>
+<script src="<?= base_url('assets/js/conjugator.js')?v=<?= @filemtime(FCPATH . 'assets/js/conjugator.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/speech-checker.js')?v=<?= @filemtime(FCPATH . 'assets/js/speech-checker.js') ?: '20270101' ?> ?>"></script>
+<script src="<?= base_url('assets/js/modules.js')?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20270101' ?> ?>"></script>
 </body>
 </html>

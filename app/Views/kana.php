@@ -23,7 +23,7 @@ $sectionTitles = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= esc($title) ?> — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body>
     <?= view('partials/navbar', ['active' => $type, 'glyph' => $glyph]) ?>
@@ -50,10 +50,29 @@ $sectionTitles = [
                 <button class="filter-button" type="button" data-kana-filter="dakuten">Dakuten &amp; Handakuten (<?= esc($counts['dakuten']) ?>)</button>
                 <button class="filter-button" type="button" data-kana-filter="yoon">Kombinasi / Yoon (<?= esc($counts['yoon']) ?>)</button>
                 <button class="filter-button" type="button" data-kana-filter="ekstensi">Ekstensi / Spesial (<?= esc($counts['ekstensi'] ?? 0) ?>)</button>
+                <button class="filter-button" type="button" data-kana-filter="similar">Huruf Mirip / Rawan Tertukar</button>
                 <button class="filter-button srs-due-btn" type="button" data-kana-filter="due" id="kanaDueBtn">
-                    🔔 Ulasan Jatuh Tempo (<span id="kanaDueCount"><?= esc($dueCount ?? 0) ?></span>)
+                    Ulasan Jatuh Tempo (<span id="kanaDueCount"><?= esc($dueCount ?? 0) ?></span>)
+                </button>
+                <button class="button secondary" type="button" id="kanaQuickQuizToggle" style="min-height:36px; padding:6px 12px; font-size:.82rem;">
+                    <?= ui_icon('headphones', 14) ?><span>Kuis Cepat Audio</span>
                 </button>
             </div>
+
+            <section id="kanaQuickQuizPanel" class="jlpt-item-card" hidden style="margin-bottom:16px;">
+                <div class="vocab-head" style="justify-content:space-between; margin-bottom:10px;">
+                    <div>
+                        <strong style="font-size:1rem;">Mode Kuis Cepat / Audio Recognition</strong>
+                        <small style="display:block; color:var(--muted);">Dengarkan pelafalan huruf lalu pilih karakter yang tepat.</small>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <span class="romaji-pill" id="kanaQuizScore">Skor: 0 / 0</span>
+                        <button type="button" class="button secondary prep-mini-btn" id="kanaQuizPlayBtn"><?= ui_icon('volume-2', 14) ?><span>Putar Audio</span></button>
+                    </div>
+                </div>
+                <div id="kanaQuizOptions" class="quiz-options" style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px;"></div>
+                <div id="kanaQuizFeedback" class="quiz-feedback" hidden style="margin-top:10px;"></div>
+            </section>
 
             <div class="kana-layout">
                 <div class="kana-sections">
@@ -126,6 +145,11 @@ $sectionTitles = [
                                 <button type="button" class="srs-btn easy" data-srs-ease="easy" disabled>Mudah<small>7/30 hr</small></button>
                             </div>
                         </div>
+                        <div style="margin-top:12px;">
+                            <a class="card-action-pill" id="kanaAskAiBtn" href="<?= site_url('tutor') ?>" style="width:100%; justify-content:center;">
+                                <?= ui_icon('bot', 14) ?><span>Tanya Sensei AI</span><?= ui_icon('arrow-right', 13) ?>
+                            </a>
+                        </div>
                     </div>
 
                     <div id="kanaTabDraw" hidden>
@@ -154,7 +178,7 @@ $sectionTitles = [
             'activityUrl' => site_url('api/user/activity'),
         ], JSON_UNESCAPED_UNICODE) ?>;
     </script>
-    <script src="<?= base_url('assets/js/drawing-pad.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/drawing-pad.js') ?: '20261230' ?>"></script>
-    <script src="<?= base_url('assets/js/kana.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/kana.js') ?: '20261230' ?>"></script>
+    <script src="<?= base_url('assets/js/drawing-pad.js')?v=<?= @filemtime(FCPATH . 'assets/js/drawing-pad.js') ?: '20270101' ?> ?>"></script>
+    <script src="<?= base_url('assets/js/kana.js')?v=<?= @filemtime(FCPATH . 'assets/js/kana.js') ?: '20270101' ?> ?>"></script>
 </body>
 </html>

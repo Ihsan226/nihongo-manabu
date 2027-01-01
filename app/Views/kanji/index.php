@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kanji JLPT N5 — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
 </head>
 <body>
     <?= view('partials/navbar', ['active' => 'kanji', 'glyph' => '日']) ?>
@@ -46,9 +46,9 @@
             </div>
 
             <div class="kana-layout">
-                <section class="kanji-panel-grid" aria-label="Daftar 104 Kanji">
-                    <div class="kanji-grid-cards">
-                        <?php foreach ($kanji as $item): ?>
+                <section class="kanji-panel-grid" aria-label="Daftar Kanji">
+                    <div class="kanji-grid-cards" id="kanjiGridCards">
+                        <?php foreach ($kanji as $kIdx => $item): ?>
                             <?php
                             $kat = $item['kategori'] ?? $item['category'] ?? 'Angka & Waktu';
                             $on = $item['onyomi'] ?? $item['bacaan_on'] ?? '—';
@@ -58,6 +58,7 @@
                             <button
                                 type="button"
                                 class="kanji-cell"
+                                <?= $kIdx >= 120 ? 'hidden data-paged-hidden="1"' : '' ?>
                                 data-id="<?= esc($item['id']) ?>"
                                 data-karakter="<?= esc($item['karakter']) ?>"
                                 data-onyomi="<?= esc($on ?: '—') ?>"
@@ -74,6 +75,11 @@
                             </button>
                         <?php endforeach; ?>
                     </div>
+                    <?php if (count($kanji) > 120): ?>
+                        <div id="kanjiLoadMoreWrap" style="margin-top:16px; text-align:center;">
+                            <button type="button" class="button secondary" id="kanjiLoadMoreBtn">Muat Lebih Banyak Kanji (<?= count($kanji) - 120 ?> tersisa)</button>
+                        </div>
+                    <?php endif; ?>
                 </section>
 
                 <aside class="detail-panel" id="kanjiDetailPanel" aria-live="polite">
@@ -98,6 +104,11 @@
                                 <button type="button" class="srs-btn good" data-kanji-srs="good" disabled>Lumayan<small>3 hr</small></button>
                                 <button type="button" class="srs-btn easy" data-kanji-srs="easy" disabled>Mudah<small>7/30 hr</small></button>
                             </div>
+                        </div>
+                        <div style="margin-top:12px;">
+                            <a class="card-action-pill" id="kanjiAskAiBtn" href="<?= site_url('tutor') ?>" style="width:100%; justify-content:center;">
+                                <?= ui_icon('bot', 14) ?><span>Tanya Sensei AI</span><?= ui_icon('arrow-right', 13) ?>
+                            </a>
                         </div>
                         <div id="kanjiNotesMount"></div>
                     </div>
@@ -129,7 +140,7 @@
         ], JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
-    <script src="<?= base_url('assets/js/drawing-pad.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/drawing-pad.js') ?: '20261230' ?>"></script>
-    <script src="<?= base_url('assets/js/modules.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20261230' ?>"></script>
+    <script src="<?= base_url('assets/js/drawing-pad.js')?v=<?= @filemtime(FCPATH . 'assets/js/drawing-pad.js') ?: '20270101' ?> ?>"></script>
+    <script src="<?= base_url('assets/js/modules.js')?v=<?= @filemtime(FCPATH . 'assets/js/modules.js') ?: '20270101' ?> ?>"></script>
 </body>
 </html>

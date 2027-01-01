@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Peluang Kerja Jepang &amp; Job Matcher — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
     <style>
         .loker-profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 20px; }
         .loker-profile-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
@@ -57,17 +57,38 @@
         </article>
         <article class="loker-profile-card">
             <small>Kompetensi SSW (Tokutei Ginou)</small>
-            <strong>
-                <?= !empty($profile['ssw_passed_sectors'])
-                    ? esc(implode(', ', $profile['ssw_passed_sectors']))
-                    : (!empty($profile['ssw_trained_sectors']) ? 'Latihan: ' . esc(implode(', ', $profile['ssw_trained_sectors'])) : 'Belum Lulus Simulasi') ?>
-            </strong>
-            <small style="margin-top:4px; margin-bottom:0;"><a href="<?= site_url('ssw') ?>">Tingkatkan skor SSW →</a></small>
+            <?php
+            $sswSectors = !empty($profile['ssw_passed_sectors'])
+                ? (array) $profile['ssw_passed_sectors']
+                : (!empty($profile['ssw_trained_sectors']) ? (array) $profile['ssw_trained_sectors'] : []);
+            $sswIsTrainedOnly = empty($profile['ssw_passed_sectors']) && !empty($profile['ssw_trained_sectors']);
+            ?>
+            <?php if ($sswSectors !== []): ?>
+                <div class="ssw-sector-pills">
+                    <?php if ($sswIsTrainedOnly): ?>
+                        <span class="ssw-sector-prefix">Latihan:</span>
+                    <?php endif; ?>
+                    <?php foreach ($sswSectors as $sec): ?>
+                        <span class="ssw-sector-pill"><?= esc(ucwords(str_replace(['_', '-'], ' ', (string) $sec))) ?></span>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <strong>Belum Lulus Simulasi</strong>
+            <?php endif; ?>
+            <div>
+                <a class="card-action-pill" href="<?= site_url('ssw') ?>">
+                    <span>Tingkatkan skor SSW</span><?= ui_icon('arrow-right', 14) ?>
+                </a>
+            </div>
         </article>
         <article class="loker-profile-card">
             <small>Latar Belakang Rirekisho</small>
             <strong><?= esc($profile['rirekisho_summary']) ?></strong>
-            <small style="margin-top:4px; margin-bottom:0;"><a href="<?= site_url('rirekisho') ?>">Kelola Rirekisho →</a></small>
+            <div>
+                <a class="card-action-pill" href="<?= site_url('rirekisho') ?>">
+                    <span>Kelola Rirekisho</span><?= ui_icon('arrow-right', 14) ?>
+                </a>
+            </div>
         </article>
     </section>
 

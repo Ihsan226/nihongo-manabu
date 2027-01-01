@@ -13,8 +13,8 @@ $totalSoal = count($sesi1) + count($sesi2) + count($sesi3);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Simulasi Standar Resmi JLPT <?= esc($level) ?> (Proctored Mock Exam) — Nihongo Step</title>
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20261230' ?>">
-    <script src="<?= base_url('assets/js/tts-audio.js') ?>?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20261230' ?>"></script>
+    <link rel="stylesheet" href="<?= base_url('assets/css/app.css')?v=<?= @filemtime(FCPATH . 'assets/css/app.css') ?: '20270101' ?> ?>">
+    <script src="<?= base_url('assets/js/tts-audio.js')?v=<?= @filemtime(FCPATH . 'assets/js/tts-audio.js') ?: '20270101' ?> ?>"></script>
     <style>
         body.proctored-exam { background: #FAF8F5; color: #0F172A; user-select: none; -webkit-user-select: none; }
         .exam-topbar { position: sticky; top: 0; z-index: 90; background: #102039; color: #fff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 3px solid #C84337; }
