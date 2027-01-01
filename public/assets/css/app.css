@@ -5095,3 +5095,26 @@ html.dark .raport-seg-tab.active:visited {
 html.dark .raport-trend-pill.is-up { background: rgba(22, 101, 52, 0.35); color: #86efac; }
 html.dark .raport-trend-pill.is-down { background: rgba(153, 27, 27, 0.35); color: #fca5a5; }
 html.dark .raport-trend-pill.is-flat { background: #1e293b; color: #94a3b8; }
+
+/* Fix overflow raport: tabel lebar tidak boleh mendorong lembar keluar layar */
+.raport-sheet {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 100%;
+}
+.raport-sheet > *,
+.raport-table-section,
+.raport-stats-grid .stat-card,
+.raport-identity-grid .raport-id-item,
+.raport-bottom-grid > * {
+    min-width: 0;
+}
+.raport-table-section .talang-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.raport-trend-pill {
+    align-self: flex-start;
+}
+.raport-grade-badge {
+    white-space: nowrap;
+}
