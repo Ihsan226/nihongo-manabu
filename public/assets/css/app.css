@@ -5230,3 +5230,46 @@ html.dark [style*="background: #fff;"] {
 }
 html.dark [style*="color:var(--red-dark)"],
 html.dark [style*="color: var(--red-dark)"] { color: #fca5a5 !important; }
+
+/* === Audit kontras mode gelap menyeluruh (2 Jan 2027) === */
+html.dark .jlpt-module-card.official,
+html.dark .jlpt-module-card,
+html.dark .dokkai-text,
+html.dark .reading-list div,
+html.dark .example-box,
+html.dark .vocab-example,
+html.dark .pattern,
+html.dark .note-box,
+html.dark .kaiwa-bubble.npc,
+html.dark .kaiwa-bubble.user,
+html.dark .ai-chat-message.user,
+html.dark .badge-card,
+html.dark .sheet-tile,
+html.dark .filter-button,
+html.dark .exam-nav-btn,
+html.dark .srs-btn,
+html.dark .quiz-option,
+html.dark .dokkai-option,
+html.dark .choukai-option {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-color: #334155;
+}
+html.dark .jlpt-module-icon,
+html.dark .lesson-glyph { background: #334155; color: #fda4af; }
+html.dark .token-pill { background: #334155; color: #e2e8f0; }
+html.dark .token-pill.pos-benda { background: #334155; color: #e2e8f0; }
+html.dark .ruby-token.pos-kerja { color: #93c5fd; }
+html.dark .ruby-token.pos-sifat { color: #86efac; }
+html.dark .ruby-token.pos-partikel { color: #fca5a5; }
+html.dark .brand-title { color: #f1f5f9; }
+html.dark .mistake-bad, html.dark .quiz-feedback.wrong, html.dark .eval-badge.fail { background: #450a0a; color: #fca5a5; }
+html.dark .mistake-good, html.dark .quiz-feedback.correct { background: #052e16; color: #86efac; }
+html.dark .quiz-option.is-wrong { background: #450a0a; color: #fca5a5; }
+html.dark .kaiwa-option-card.best { background: #052e16; }
+html.dark .kaiwa-option-card.ok { background: #451a03; }
+html.dark .kaiwa-option-card.poor { background: #450a0a; }
+html.dark input, html.dark textarea, html.dark select {
+    background: #0f172a; color: #f1f5f9; border-color: #334155;
+}
+html.dark input::placeholder, html.dark textarea::placeholder { color: #94a3b8; }
