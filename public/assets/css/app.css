@@ -5198,3 +5198,8 @@ html.dark .raport-trend-pill.is-flat { background: #1e293b; color: #94a3b8; }
 .raport-grade-badge {
     white-space: nowrap;
 }
+
+/* Skala tampilan desktop mengikuti ukuran lokal pemilik (2 Jan 2027) */
+@media (min-width: 1024px) {
+    body { zoom: 0.75; }
+}
