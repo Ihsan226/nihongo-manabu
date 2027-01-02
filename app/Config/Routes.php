@@ -84,6 +84,12 @@ $routes->post('login', 'AuthController::login');
 $routes->get('register', 'AuthController::registerForm');
 $routes->post('register', 'AuthController::register');
 $routes->get('logout', 'AuthController::logout');
+$routes->get('auth/google', 'AuthController::googleRedirect');
+$routes->get('auth/google/callback', 'AuthController::googleCallback');
+$routes->get('forgot-password', 'AuthController::forgotPasswordForm');
+$routes->post('forgot-password', 'AuthController::forgotPasswordSubmit');
+$routes->get('reset-password', 'AuthController::resetPasswordForm');
+$routes->post('reset-password', 'AuthController::resetPasswordSubmit');
 $routes->post('api/quests/claim', 'SrsController::claimQuest');
 
 // Profil & Statistik Belajar (Auth Protected)

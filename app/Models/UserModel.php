@@ -10,7 +10,7 @@ class UserModel extends Model
     protected $primaryKey = 'id';
     protected $returnType = 'array';
     protected $allowedFields = [
-        'nama', 'email', 'password_hash', 'target_jlpt',
+        'nama', 'email', 'google_id', 'password_hash', 'target_jlpt',
         'target_menit_harian', 'total_xp', 'level_user', 'created_at',
         'avatar', 'phone', 'target_goal', 'jlpt_target', 'bio',
     ];
@@ -18,6 +18,11 @@ class UserModel extends Model
     public function findByEmail(string $email): ?array
     {
         return $this->where('email', strtolower(trim($email)))->first();
+    }
+
+    public function findByGoogleId(string $googleId): ?array
+    {
+        return $this->where('google_id', trim($googleId))->first();
     }
 
     /**
