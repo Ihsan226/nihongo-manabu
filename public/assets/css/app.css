@@ -5203,3 +5203,30 @@ html.dark .raport-trend-pill.is-flat { background: #1e293b; color: #94a3b8; }
 @media (min-width: 1024px) {
     body { zoom: 0.75; }
 }
+
+/* === Perbaikan kontras mode gelap (2 Jan 2027) === */
+html.dark .lesson-glyph { background: #334155; color: #fda4af; }
+html.dark .jlpt-highlight-card { background: #1e293b; border-color: rgba(248, 113, 113, 0.45); }
+html.dark .lesson-card:hover { border-color: #475569; }
+html.dark .readiness-row-link:hover { background: #1e293b; }
+html.dark .badge-card { background: #1e293b; color: #e2e8f0; }
+html.dark .badge-card.unlocked { background: #052e16; border-color: #166534; }
+html.dark .progress-track { background: #334155; }
+html.dark .romaji-pill { background: #334155; color: #fca5a5; }
+html.dark .badge-category { background: #334155; color: #e2e8f0; }
+html.dark [style*="background:#fbfcfa"],
+html.dark [style*="background: #fbfcfa"],
+html.dark [style*="background:#fff1ef"],
+html.dark [style*="background: #fff1ef"],
+html.dark [style*="background:#f0fdf4"],
+html.dark [style*="background: #f0fdf4"],
+html.dark [style*="background:#fffaf9"],
+html.dark [style*="background:#ffffff"],
+html.dark [style*="background: #ffffff"],
+html.dark [style*="background:#fff;"],
+html.dark [style*="background: #fff;"] {
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+}
+html.dark [style*="color:var(--red-dark)"],
+html.dark [style*="color: var(--red-dark)"] { color: #fca5a5 !important; }
